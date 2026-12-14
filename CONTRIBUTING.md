@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in CloudNotes. Bug reports, ideas and pull requests are welcome.
+Thanks for your interest in CloudNotes. Bug reports and ideas are welcome. Pull requests are not accepted (this is a spare-time project), but you are free to fork it.
 
 ## Reporting a bug or asking for a feature
 
