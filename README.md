@@ -122,6 +122,8 @@ CloudNotes is a personal project that I built for my own use. I share it so that
 - **Code contributions are not accepted.** Pull requests are switched off. If you want changes, fork the repository and make them in your own copy.
 - **Security problems:** use the private "Report a vulnerability" button, not a public issue.
 
+If CloudNotes is useful to you, please give the repository a star ⭐ at the top of this page. It is a free and easy way to say thanks, and it helps other people find the project.
+
 ## Licence
 
 CloudNotes is free software under the **MIT licence**; the full text is in [LICENSE](LICENSE). The logo and the other files in this repository are under the same licence. You may use, copy, change, share and sell it, as long as the copyright notice and the licence text stay with it. It comes without any warranty.
