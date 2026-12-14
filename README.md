@@ -105,7 +105,7 @@ What to prepare first, a Cloudflare and Docker comparison, and every step: **[do
 - **[docs/SETUP.md](docs/SETUP.md):** setup on Cloudflare or Docker.
 - **[docs/DOCKER.md](docs/DOCKER.md):** the Docker guide, with the nginx file, backups and recovery steps.
 - **[docs/RCLONE.md](docs/RCLONE.md):** storage without WebDAV: put rclone in front of your cloud.
-- **[CONTRIBUTING.md](CONTRIBUTING.md):** running it locally, the checks to run and how to send changes.
+- **[CONTRIBUTING.md](CONTRIBUTING.md):** how to report a bug, and how to run it locally for your own changes.
 - **[SECURITY.md](SECURITY.md):** how to report a security problem privately.
 
 ## Credits
@@ -114,6 +114,13 @@ What to prepare first, a Cloudflare and Docker comparison, and every step: **[do
 - **Code:** written by Claude, Anthropic's AI, from my instructions.
 - **Libraries, icons and fonts:** open-source software made by other people, such as TipTap (editor), Plyr (audio and video player), Prism (code colours) and six open fonts. Each keeps its own licence.
 - **AI models and services:** the optional AI tools use models from Google, Meta, Mistral AI, IBM and OpenAI through Cloudflare Workers AI. CloudNotes is not affiliated with any of these companies. The full list, with licences and trademark notes, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## About this project
+CloudNotes is a personal project that I built for my own use. I share it so that others can benefit from it too. It is free to use, change and share under the MIT licence.
+
+- **Bug reports are welcome.** Open an issue and pick the template. There is no promised response time, and not every report will be fixed.
+- **Code contributions are not accepted.** Pull requests are switched off. If you want changes, fork the repository and make them in your own copy.
+- **Security problems:** use the private "Report a vulnerability" button, not a public issue.
 
 ## Licence
 
