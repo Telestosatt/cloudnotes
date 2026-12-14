@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Themes (from the redesign reference). Applied via <html data-theme="...">
+   ========================================================================== */
+:root,
+[data-theme='obsidian'] {
+  --bg-app: #0e1015;
+  --bg-header: #0b0d12;
+  --bg-sidebar: #0d1015;
+  --bg-list: #12151d;
+  --bg-editor: #161b25;
+  --bg-solid: #13161e;
+  --bg-surface: #202633;
+  --bg-surface-hover: #272e3d;
+  --bg-input: #12151c;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #8e96a6;
+  /* a lighter indigo for links, ticks and highlights; solid fills that carry white text use the deeper --accent-fill */
+  --accent: #7378e8;
+  --accent-hover: #5e63d6;
+  --accent-fill: #4f52c4;
+  --accent-fill-hover: #4547b0;
+  --accent-soft: rgba(99, 102, 241, 0.12);
+  --accent-border: rgba(99, 102, 241, 0.34);
+  --emerald-bg: rgba(16, 185, 129, 0.12);
+  --emerald-text: #34d399;
+  --amber-bg: rgba(245, 158, 11, 0.12);
+  --amber-text: #fbbf24;
+  --amber-border: rgba(245, 158, 11, 0.28);
+  --display-bg: rgba(56, 189, 248, 0.12);
+  --display-text: #7dd3fc;
+  --display-border: rgba(56, 189, 248, 0.3);
+  --danger-bg: rgba(239, 68, 68, 0.1);
+  --danger-text: #f87171;
+  --modal-bg: rgba(21, 25, 34, 0.94);
+  --modal-backdrop: rgba(5, 7, 11, 0.68);
+  --ambient-glow: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.12), transparent 60%);
+  --shadow-elevated: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+}
+
+[data-theme='midnight'] {
+  --bg-app: #0a0c12;
+  --bg-header: #0a0e1b;
+  --bg-sidebar: #0b1020;
+  --bg-list: #0d1324;
+  --bg-editor: #101828;
+  --bg-solid: #10152a;
+  --bg-surface: rgba(255, 255, 255, 0.05);
+  --bg-surface-hover: rgba(255, 255, 255, 0.09);
+  --bg-input: rgba(255, 255, 255, 0.04);
+  --border-hairline: rgba(186, 210, 255, 0.1);
+  --border-strong: rgba(186, 210, 255, 0.15);
+  --text-primary: #eef2ff;
+  --text-secondary: #a8b6db;
+  --text-muted: #8794bb;
+  --accent: #7fb8c9;
+  --accent-hover: #6aa3b5;
+  /* a deeper teal for solid fills that carry white text (white on the pale accent is only about 2:1) */
+  --accent-fill: #3b7d91;
+  --accent-fill-hover: #34707f;
+  --accent-soft: rgba(127, 184, 201, 0.12);
+  --accent-border: rgba(127, 184, 201, 0.3);
+  --emerald-bg: rgba(74, 222, 128, 0.13);
+  --emerald-text: #4ade80;
+  --amber-bg: rgba(251, 191, 36, 0.13);
+  --amber-text: #fbbf24;
+  --amber-border: rgba(251, 191, 36, 0.3);
+  --display-bg: rgba(125, 211, 252, 0.1);
+  --display-text: #a8d8ee;
+  --display-border: rgba(125, 211, 252, 0.26);
+  --danger-bg: rgba(251, 113, 133, 0.13);
+  --danger-text: #fb7185;
+  --modal-bg: rgba(15, 20, 40, 0.72);
+  --modal-backdrop: rgba(3, 5, 12, 0.6);
+  --ambient-glow: radial-gradient(circle at 50% -10%, rgba(127, 184, 201, 0.07), transparent 50%);
+  --shadow-elevated: 0 28px 70px -12px rgba(0, 0, 10, 0.75), 0 0 0 1px rgba(186, 210, 255, 0.08);
+  color-scheme: dark;
+}
+/* Midnight Glass's signature: frosted blur stays on floating pieces (menus, modals, the primary
+   buttons) rather than the main panels, which is what caused the old washed-out/seam artifacts.
+   Buttons use a translucent tinted fill instead of a flat saturated paint, like the Display chip. */
+[data-theme='midnight'] .folders-flyout,
+[data-theme='midnight'] .search-info-tip {
+  background: rgba(16, 22, 45, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+[data-theme='midnight'] .fly-btn {
+  background: rgba(127, 184, 201, 0.12);
+  border-color: rgba(127, 184, 201, 0.26);
+}
+[data-theme='midnight'] .btn-accent,
+[data-theme='midnight'] :where(button.primary) {
+  background: rgba(127, 184, 201, 0.3);
+  border-color: rgba(127, 184, 201, 0.62);
+  color: #f2f8fb;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+[data-theme='midnight'] .btn-accent:hover:not(:disabled),
+[data-theme='midnight'] :where(button.primary:hover:not(:disabled)) {
+  background: rgba(127, 184, 201, 0.4);
+  border-color: rgba(127, 184, 201, 0.75);
+}
+/* selected / "on" controls use the same glass as the primary buttons (the solid teal fill stays for the other themes) */
+[data-theme='midnight'] .tab-btn.active,
+[data-theme='midnight'] .lp-tab.on,
+[data-theme='midnight'] .rt-embed-size.on,
+[data-theme='midnight'] .cn-speed-chip.on {
+  background: rgba(127, 184, 201, 0.3);
+  border-color: rgba(127, 184, 201, 0.62);
+  color: #f2f8fb;
+}
+[data-theme='midnight'] .resume-go {
+  background: rgba(127, 184, 201, 0.3);
+  color: #f2f8fb;
+}
+[data-theme='midnight'] .resume-go:hover {
+  background: rgba(127, 184, 201, 0.4);
+}
+[data-theme='midnight'] .card-note.active {
+  background: rgba(127, 184, 201, 0.2);
+  border-color: rgba(127, 184, 201, 0.5);
+}
+[data-theme='midnight'] .card-note.active::before {
+  width: 3px;
+  background: #9bcbd9;
+}
+
+[data-theme='daylight'],
+#print-root {
+  --bg-app: #f3f2ee;
+  --bg-header: #faf9f6;
+  --bg-sidebar: #f6f5f1;
+  --bg-list: #faf9f6;
+  --bg-editor: #ffffff;
+  --bg-solid: #f6f5f1;
+  --bg-surface: #f3f2ee;
+  --bg-surface-hover: #eae8e1;
+  --bg-input: #f7f6f2;
+  --border-hairline: #e5e7eb;
+  --border-strong: #d1d5db;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --accent-border: rgba(79, 70, 229, 0.26);
+  --emerald-bg: rgba(5, 150, 105, 0.09);
+  --emerald-text: #059669;
+  --amber-bg: rgba(217, 119, 6, 0.09);
+  --amber-text: #b45309;
+  --amber-border: rgba(217, 119, 6, 0.24);
+  --display-bg: rgba(2, 132, 199, 0.09);
+  --display-text: #0369a1;
+  --display-border: rgba(2, 132, 199, 0.26);
+  --danger-bg: rgba(220, 38, 38, 0.07);
+  --danger-text: #dc2626;
+  --modal-bg: rgba(255, 255, 255, 0.97);
+  --modal-backdrop: rgba(24, 24, 27, 0.35);
+  --ambient-glow: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.07), transparent 60%);
+  --shadow-elevated: 0 24px 55px -12px rgba(24, 24, 27, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color-scheme: light;
+}
+
+/* Names used by the Milestone 1 screens (login, settings, security) */
+:root {
+  --bg: var(--bg-app);
+  --surface: var(--bg-editor);
+  --surface-2: var(--bg-surface);
+  --border: var(--border-strong);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --ok: var(--emerald-text);
+  --ok-bg: var(--emerald-bg);
+  --err: var(--danger-text);
+  --err-bg: var(--danger-bg);
+  --warn: var(--amber-text);
+  --warn-bg: var(--amber-bg);
+  --shadow: var(--shadow-elevated);
+  --font-ui: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ff-carlito: 'CN Carlito', Carlito, Calibri, sans-serif;
+  --ff-tinos: 'CN Tinos', Tinos, 'Times New Roman', serif;
+  --ff-jetbrains: 'CN JetBrains Mono', 'JetBrains Mono', ui-monospace, monospace;
+  --ff-handlee: 'CN Handlee', Handlee, cursive;
+  --ff-kalam: 'CN Kalam', Kalam, cursive;
+  --ff-patrick: 'CN Patrick Hand', 'Patrick Hand', cursive;
+}

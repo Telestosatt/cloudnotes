@@ -1,0 +1,582 @@
+/* ---- pictures: they sit in a line of text, like characters (several in a row, Enter starts a new line) ---- */
+.rt-media.rt-pic {
+  display: inline-block;
+  vertical-align: top;
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0.25rem 0.5rem 0.25rem 0;
+  padding: 0.4rem;
+  line-height: 1.4;
+}
+.rt-pic .rt-pic-preview {
+  display: block;
+  margin: 0;
+}
+.rt-pic .rt-pic-preview[hidden],
+.rt-pic .rt-pic-icon[hidden],
+.rt-pic .rt-audio-input[hidden],
+.rt-pic .rt-audio-text[hidden],
+.rt-pic .rt-audio-remove[hidden],
+.rt-pic .rt-audio-badge[hidden],
+.rt-pic .rt-planned[hidden] {
+  display: none;
+}
+.rt-pic .rt-pic-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 80vh;
+  height: auto;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.rt-pic .rt-pic-caption {
+  display: block;
+  margin-top: 0.3rem;
+}
+/* the caption box takes the picture's width instead of making the picture's box wider */
+.rt-pic .rt-audio-input {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.rt-pic.cap-left .rt-audio-input,
+.rt-pic.cap-left .rt-audio-text {
+  text-align: left;
+}
+.rt-pic.cap-center .rt-audio-input,
+.rt-pic.cap-center .rt-audio-text {
+  text-align: center;
+}
+.rt-pic.cap-right .rt-audio-input,
+.rt-pic.cap-right .rt-audio-text {
+  text-align: right;
+}
+.rt-pic.cap-b .rt-audio-input,
+.rt-pic.cap-b .rt-audio-text {
+  font-weight: 700;
+}
+.rt-pic.cap-i .rt-audio-input,
+.rt-pic.cap-i .rt-audio-text {
+  font-style: italic;
+}
+.rt-pic.cap-u .rt-audio-input,
+.rt-pic.cap-u .rt-audio-text {
+  text-decoration: underline;
+}
+.rt-pic.cap-s .rt-audio-input,
+.rt-pic.cap-s .rt-audio-text {
+  text-decoration: line-through;
+}
+.rt-pic.cap-u.cap-s .rt-audio-input,
+.rt-pic.cap-u.cap-s .rt-audio-text {
+  text-decoration: underline line-through;
+}
+:root .rt-cap-bar.tb-group {
+  position: fixed;
+  z-index: 2000;
+  background: linear-gradient(var(--bg-surface), var(--bg-surface)), var(--bg-solid);
+  box-shadow: var(--shadow-elevated);
+}
+.rt-cap-bar[hidden] {
+  display: none;
+}
+@media print {
+  .rt-cap-bar {
+    display: none;
+  }
+}
+.rt-pic .rt-audio-text {
+  display: block;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: zoom-in;
+}
+.rt-pic.pic-uncaptioned .rt-pic-caption {
+  display: none;
+}
+.rt-pic .rt-audio-badge,
+.rt-pic .rt-planned {
+  display: block;
+  margin-top: 0.25rem;
+}
+/* these notes never make the picture's box wider than the picture: they wrap inside it */
+.rt-pic:not(.pic-chip) .rt-audio-badge,
+.rt-pic:not(.pic-chip) .rt-planned {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Copy and remove sit on the picture's corner and appear when the mouse is over it (always shown on a touch screen) */
+.rt-pic .rt-pic-tools {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: flex;
+  gap: 0.3rem;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.rt-pic:hover .rt-pic-tools,
+.rt-pic:focus-within .rt-pic-tools,
+.rt-pic.ProseMirror-selectednode .rt-pic-tools {
+  opacity: 1;
+}
+@media (hover: none) {
+  .rt-pic .rt-pic-tools {
+    opacity: 1;
+  }
+}
+.rt-pic .rt-pic-copy,
+.rt-pic .rt-pic-reset,
+.rt-pic .rt-pic-crop,
+.rt-pic .rt-pic-remove {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-solid);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rt-pic .rt-pic-copy:hover,
+.rt-pic .rt-pic-reset:hover,
+.rt-pic .rt-pic-crop:hover,
+.rt-pic .rt-pic-remove:hover {
+  border-color: var(--accent);
+}
+/* Touch screen, Edit mode: Size and Aa on the picture's corner row; one big handle while Size is on. Desktop never sees these. */
+.rt-pic .rt-pic-size,
+.rt-pic .rt-pic-aa {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-solid);
+  color: var(--text-primary);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rt-pic .rt-pic-size.on,
+.rt-pic .rt-pic-aa.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.rt-pic .rt-pic-thandle,
+.rt-pic .rt-pic-tpct {
+  display: none;
+}
+@media (pointer: coarse) {
+  .rt-pic:not(.pic-chip) .rt-pic-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 1.4rem);
+  }
+  .rt-pic.pic-touch-size .rt-pic-thandle {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    right: -10px;
+    bottom: -10px;
+    width: 30px;
+    height: 30px;
+    background: var(--accent);
+    border: 3px solid var(--bg-solid);
+    border-radius: 9px;
+    touch-action: none;
+  }
+  .rt-pic.pic-touch-size .rt-pic-tpct {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    left: 6px;
+    top: 6px;
+    font-size: 0.78rem;
+    padding: 0 0.4rem;
+    border-radius: 6px;
+    background: var(--bg-solid);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+/* A picture with a chosen width fills its box; its corners can be dragged while it is selected (mouse only) */
+.rt-media.rt-pic.pic-sized .rt-pic-preview img {
+  width: 100%;
+  max-height: none;
+}
+.rt-pic .rt-pic-handle {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  width: 11px;
+  height: 11px;
+  background: var(--accent);
+  border: 2px solid var(--bg-solid);
+  border-radius: 3px;
+}
+.rt-pic.ProseMirror-selectednode .rt-pic-handle:not([hidden]) {
+  display: block;
+}
+@media (pointer: coarse) {
+  .rt-pic .rt-pic-handle {
+    display: none !important;
+  }
+}
+.rt-pic .rt-pic-handle.nw {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+.rt-pic .rt-pic-handle.ne {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+.rt-pic .rt-pic-handle.sw {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+.rt-pic .rt-pic-handle.se {
+  bottom: -7px;
+  right: -7px;
+  cursor: nwse-resize;
+}
+.rt-pic .rt-pic-handle.n {
+  top: -7px;
+  left: calc(50% - 5.5px);
+  cursor: ns-resize;
+}
+.rt-pic .rt-pic-handle.s {
+  bottom: -7px;
+  left: calc(50% - 5.5px);
+  cursor: ns-resize;
+}
+.rt-pic .rt-pic-handle.e {
+  right: -7px;
+  top: calc(50% - 5.5px);
+  cursor: ew-resize;
+}
+.rt-pic .rt-pic-handle.w {
+  left: -7px;
+  top: calc(50% - 5.5px);
+  cursor: ew-resize;
+}
+.rt-media.rt-pic.pic-resizing {
+  outline: 2px solid var(--accent);
+  user-select: none;
+}
+/* One-line mode: a small pill in the line of text (icon, caption, Copy, remove); hovering the icon or the caption shows the picture */
+.rt-media.rt-pic.pic-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  padding: 0.15rem 0.5rem;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.rt-pic.pic-chip .rt-pic-icon {
+  font-size: 1rem;
+  cursor: pointer;
+}
+.rt-pic.pic-chip .rt-pic-caption {
+  display: block;
+  margin: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rt-pic.pic-chip .rt-audio-input {
+  width: 9rem;
+  min-width: 0;
+}
+.rt-pic.pic-chip .rt-audio-text {
+  font-size: 0.92em;
+  color: var(--accent);
+}
+.rt-pic.pic-chip.pic-uncaptioned .rt-pic-caption {
+  display: block;
+}
+.rt-pic.pic-chip .rt-pic-tools {
+  position: static;
+  opacity: 1;
+}
+.rt-pic.pic-chip .rt-audio-badge {
+  margin: 0;
+}
+.rt-pic.pic-chip .rt-planned {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.rt-attach-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 11rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-solid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.rt-attach-menu-info {
+  padding: 0.35rem 0.7rem 0.45rem;
+  margin-bottom: 0.2rem;
+  border-bottom: 1px solid var(--border-hairline);
+  max-width: 22rem;
+}
+.rt-attach-menu-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.rt-attach-menu-detail {
+  margin-top: 0.1rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.rt-attach-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rt-attach-menu-item:hover,
+.rt-attach-menu-item:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+.rt-hover-preview {
+  position: fixed;
+  z-index: 999;
+  max-width: 360px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-solid);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.rt-hover-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 6px;
+}
+.rt-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  background: rgba(3, 4, 7, 0.97);
+  outline: none;
+  animation: rt-lightbox-in 0.16s ease-out;
+}
+@keyframes rt-lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-lightbox {
+    animation: none;
+  }
+}
+.rt-lightbox-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+.rt-lightbox-close:hover,
+.rt-lightbox-close:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.rt-lightbox-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 4vw 8px;
+}
+/* Pictures: shown at their own size; a bigger one scrolls (margin:auto centres it without cutting off its top or left). */
+.rt-lightbox-stage.pics {
+  align-items: normal;
+  justify-content: normal;
+  overflow: auto;
+}
+.rt-lightbox-img {
+  display: block;
+  flex: 0 0 auto;
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  border-radius: 12px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+  background: #0e1117;
+}
+.rt-lightbox-img.fit {
+  flex: 0 1 auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.rt-lightbox-img.can-fit {
+  cursor: zoom-out;
+}
+.rt-lightbox-img.fit.can-fit {
+  cursor: zoom-in;
+}
+.rt-lightbox-foot {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 10px 20px 16px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.9rem;
+}
+.rt-lightbox-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rt-lightbox-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-self: center;
+}
+.rt-lightbox-pager[hidden] {
+  display: none;
+}
+.rt-lightbox-count {
+  min-width: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rt-lightbox-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.rt-lightbox-nav:hover:not(:disabled),
+.rt-lightbox-nav:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+}
+.rt-lightbox-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.rt-lightbox-dl {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.rt-lightbox-dl:hover,
+.rt-lightbox-dl:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+}
+@media (max-width: 560px) {
+  .rt-lightbox-foot {
+    grid-template-columns: 1fr auto;
+  }
+  .rt-lightbox-pager {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .rt-lightbox-dl span {
+    display: none;
+  }
+}
+
+/* the player overlay (video and recordings) */
+.rt-lightbox-player .rt-lightbox-stage {
+  flex-direction: column;
+}
+.rt-lightbox-player .plyr--video {
+  width: 100%;
+  max-width: 1200px;
+  max-height: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+}
+.rt-lightbox-player .plyr--video video {
+  max-height: calc(100vh - 9rem);
+  object-fit: contain;
+}
+.rt-lightbox-player .plyr--audio {
+  width: 100%;
+  max-width: 640px;
+}
+.rt-lightbox-player .plyr--audio .plyr__controls {
+  border-radius: 12px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
+}
+.rt-lightbox-problem {
+  margin-top: 0.75rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.9rem;
+}
+.rt-lightbox-problem[hidden] {
+  display: none;
+}
+
+/* Video: a little shorter than before. */
+.rt-media[data-kind='video'] .rt-media-preview video,
+.rt-media[data-kind='video'] .rt-media-preview .plyr {
+  max-height: 280px;
+}

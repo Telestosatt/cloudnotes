@@ -1,0 +1,283 @@
+/* ---- voice recorder and audio blocks ---- */
+.tb-btn.tb-rec,
+.tb-btn.tb-rec.on {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: var(--danger-text);
+  font-variant-numeric: tabular-nums;
+}
+.tb-btn.tb-rec::first-letter {
+  animation: rec-blink 1.1s steps(2, start) infinite;
+}
+@keyframes rec-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-btn.tb-rec::first-letter {
+    animation: none;
+  }
+}
+.rt-audio {
+  margin: 0.6rem 0;
+  padding: 0.55rem 0.7rem 0.45rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  max-width: 560px;
+  white-space: normal;
+}
+.rt-audio.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.rt-audio-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.rt-audio-bar audio {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 36px;
+}
+.rt-audio-badge {
+  font-size: 0.72rem;
+  color: var(--amber-text);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+}
+.rt-audio-remove {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+}
+.rt-audio-remove:hover {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+.rt-audio-caption {
+  margin-top: 0.3rem;
+}
+.rt-audio-input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9em;
+  padding: 0.2rem 0.1rem;
+  outline: none;
+}
+.rt-audio-input:focus {
+  border-bottom-color: var(--accent);
+}
+.rt-audio-text {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+/* Discard · status · Save: the status pill sits between the two buttons so they are not clicked by mistake. */
+.group > .save-pill {
+  margin: 0 0.6rem;
+}
+
+/* ---- the voice recorder under the toolbar ---- */
+.recbar {
+  margin: 0.5rem 0.75rem 0.2rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+.recbar.recording {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+.rec-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.rec-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--text-muted);
+}
+.recbar.recording .rec-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+  animation: rec-pulse 1.4s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(239, 68, 68, 0.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recbar.recording .rec-dot {
+    animation: none;
+  }
+}
+.rec-state {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.rec-time {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 4.2rem;
+}
+.rec-bottom {
+  margin-top: 0.5rem;
+}
+.rec-meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 24px;
+  min-width: 120px;
+  flex: 1 1 120px;
+  overflow: hidden;
+}
+.rec-meter i {
+  flex: 0 0 3px;
+  height: 8%;
+  border-radius: 2px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+.recbar.paused .rec-meter i {
+  background: var(--border-strong);
+}
+.recbar select.rec-sel {
+  width: auto;
+  max-width: 14rem;
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.4rem;
+  border-radius: 7px;
+}
+.rec-grow {
+  flex: 1;
+}
+.rec-size {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.rec-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+}
+.rec-btn {
+  white-space: nowrap;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 8px;
+}
+.rec-btn.stop,
+.rec-btn.start {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #fff;
+}
+.rec-filters,
+.rec-note {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.recreview {
+  margin: 0.5rem 0.75rem 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+}
+.recreview h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.recreview .meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-left: 0.3rem;
+}
+.rv-audio {
+  width: 100%;
+}
+.rv-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.rv-row label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.rv-row input {
+  flex: 1;
+  min-width: 0;
+}
+.rv-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.rv-actions .grow {
+  flex: 1;
+}
+
+.recover {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0.75rem 0.2rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.1);
+  font-size: 0.85rem;
+}
+.recover b {
+  color: var(--text-primary);
+}
+.recover-text {
+  flex: 1 1 18rem;
+}
+/* (a plain button takes its parent's text colour; on the accent colour it must be white) */
+.recover button.primary,
+.recreview button.primary,
+.rec-btn.primary {
+  color: #fff;
+}
+.rt-audio-remove:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.rt-audio-remove:disabled:hover {
+  color: var(--text-muted);
+  background: transparent;
+}

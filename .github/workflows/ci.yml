@@ -1,0 +1,29 @@
+name: CI
+
+# Runs the same quick checks as `npm run check` plus a production build on
+# every push and pull request. The long browser check (scripts/run-browser-check.mjs)
+# needs a local Chromium and is run by hand before a release.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check (app and Worker)
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build

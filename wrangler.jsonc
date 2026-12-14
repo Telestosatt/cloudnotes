@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloudnotes",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": true,
+
+  // The Worker is reachable at the free address https://cloudnotes.<your-subdomain>.workers.dev. A domain of your own is optional.
+  // To add your own domain, open the Worker's Domains tab in the dashboard and press Add Domain.
+  // Or set it here instead by uncommenting the line below (the zone must be on your Cloudflare account):
+  // "routes": [{ "pattern": "notes.example.com", "custom_domain": true }],
+  // To turn the workers.dev address off, set "workers_dev" to false here. Turning it off only in the dashboard is undone by the next deploy.
+
+  // Runs `vite build` (-> ./dist) automatically before `wrangler deploy` / `wrangler dev`.
+  "build": { "command": "npm run build" },
+
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every /api/* request goes to the Worker first, and so does the page itself (/), whose security rules include the
+    // sites allowed for embeds (Settings → Security). Everything else is served as a static asset (rules: public/_headers).
+    "run_worker_first": ["/api/*", "/", "/index.html"]
+  },
+
+  // Replace the placeholder ID with the ID of your own KV namespace, in both places (here and under "previews" below).
+  // Steps: docs/SETUP.md.
+  "kv_namespaces": [{ "binding": "CLOUDNOTES_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }],
+
+  "observability": { "enabled": true },
+
+  // Workers AI: the Transcribe button on voice notes (Whisper). Free daily allowance, about 3.5 hours of audio; no keys needed.
+  "ai": { "binding": "AI" },
+
+  // Used by `wrangler preview` (Cloudflare preview builds of non-production branches).
+  // Same KV namespace as production, so a preview sees your real notes/settings.
+  "previews": {
+    "kv_namespaces": [{ "binding": "CLOUDNOTES_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }],
+    // Previews do not inherit bindings: Workers AI (Transcribe) has to be declared here too.
+    "ai": { "binding": "AI" },
+    "observability": { "enabled": true, "head_sampling_rate": 1 }
+  }
+
+  // Secrets (set with `npx wrangler secret put NAME`, never commit them):
+  //   MASTER_PASSWORD  - first-run / spare-key password
+  //   SESSION_SECRET   - >= 32 random chars; signs cookies and derives the WebDAV encryption key
+  //   CF_ANALYTICS_TOKEN (optional) - a Cloudflare API token with only "Account Analytics: Read"; shows the AI usage card in Settings
+  //   CF_ACCOUNT_ID (optional) - your Cloudflare account ID, used together with the token above (not sensitive; a secret survives deploys, a dashboard-only variable may not)
+}

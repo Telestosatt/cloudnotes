@@ -1,0 +1,460 @@
+/* ==========================================================================
+   App Lock (screen lock): above every dialog, window and viewer
+   ========================================================================== */
+body.applocked > *:not(#applock-root) {
+  visibility: hidden;
+}
+.applock {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  overflow-y: auto;
+  background: var(--bg);
+  background-image: var(--ambient-glow);
+  color: var(--text);
+}
+.applock-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 1.6rem;
+  box-shadow: var(--shadow);
+}
+.applock-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+.applock-sub {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.applock-label {
+  display: block;
+  margin: 0.7rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.applock input {
+  width: 100%;
+}
+.applock-pin {
+  font-size: 1.4rem;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+.applock-status {
+  min-height: 1.4rem;
+  margin: 0.6rem 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.applock-err {
+  color: var(--danger-text);
+}
+.applock-go {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.applock-link {
+  display: block;
+  margin: 0.8rem auto 0;
+  background: none;
+  border: 0;
+  color: var(--accent, inherit);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.applock-facts {
+  list-style: none;
+  margin: 1.2rem 0 0;
+  padding: 0.8rem 0 0;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+/* floating bar over selected text */
+.sel-bar {
+  position: fixed;
+  z-index: 65;
+  max-width: calc(100vw - 16px);
+}
+.sel-bar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.1rem;
+  padding: 0.2rem 0.3rem;
+  background: var(--bg-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-elevated);
+}
+.sel-bar .tb-btn {
+  min-width: 28px;
+  padding: 0.2rem 0.4rem;
+}
+.sel-sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 0.2rem 0.15rem;
+  background: var(--border-hairline);
+}
+.sel-link-pop {
+  left: 0;
+  right: auto;
+}
+.sel-link-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* near the bottom of the window the link popup opens upward instead of running off the screen */
+.sel-link-pop.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+/* ---- link picker (toolbar Link button and the floating selection bar): tabs for where the link goes ---- */
+.bm-pop.link-pop { width: 380px; max-width: calc(100vw - 1.5rem); overflow-y: auto; overscroll-behavior: contain; }
+.bm-pop.link-pop.up { top: auto; bottom: calc(100% + 6px); }
+.lp { display: flex; flex-direction: column; gap: 0.4rem; }
+.lp .bm-new-label { margin: 0 0 -0.2rem; }
+.lp input { margin: 0; }
+.lp-tabs { display: flex; gap: 0.25rem; padding: 0.2rem; border-radius: 9px; background: var(--bg-input); border: 1px solid var(--border-hairline); }
+.lp-tab {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.2rem;
+  font-size: 0.78rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lp-tab:hover { color: var(--text-primary); background: var(--bg-surface-hover); }
+.lp-tab .bookmark-ico { width: 13px; height: 13px; margin: 0; vertical-align: 0; }
+.lp-tab.on { background: var(--accent-fill, var(--accent)); border-color: var(--accent-fill, var(--accent)); color: #fff; }
+.lp-hint { margin: 0; font-size: 0.74rem; color: var(--text-muted); }
+.lp-none { margin: 0.2rem 0; }
+.lp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-height: 210px;
+  overflow: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  background: var(--bg-input);
+}
+.lp-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.3rem 0.45rem;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+}
+.lp-item:hover { background: var(--bg-surface-hover); }
+.lp-item.on { background: var(--accent-soft); border-color: var(--accent-border); }
+.lp-top { display: flex; align-items: center; gap: 0.35rem; }
+.lp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.lp-id { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); }
+.lp-sub { display: block; font-size: 0.72rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 0.05rem; }
+.lp-target { display: flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--text-muted); padding-top: 0.35rem; border-top: 1px solid var(--border-hairline); }
+.lp-target code { font-family: var(--font-mono); color: var(--text-secondary); background: var(--bg-input); padding: 0.05rem 0.35rem; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-star { color: var(--amber-text, #d97706); font-size: 0.75rem; }
+.lp-in { color: var(--text-secondary); font-weight: 600; }
+.lp-sub .mono { font-size: 0.68rem; }
+/* second line of an Other notes row: "in <title> · <ID> · <folder>": title up to about half, folder the rest,
+   both end in … when long, the ID and the separators never shrink */
+.lp-sub.lp-parts { display: flex; align-items: baseline; gap: 0.25rem; }
+.lp-parts .lp-keep { flex: 0 0 auto; }
+.lp-parts .lp-half { flex: 0 0 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* short titles never shrink */
+.lp-parts .lp-rest { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* the folder takes what is left */
+/* the chosen entry in full under the list (wraps, never cut) */
+.lp-chosen {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: calc(3 * 1.35em + 0.6rem + 2px); /* room for three lines, always: choosing never changes the popup's height */
+  overflow-y: auto;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  padding: 0.3rem 0.45rem;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+.lp-chosen.none { background: transparent; border-style: dashed; border-color: var(--border-hairline); color: var(--text-muted); }
+.lp-chosen b { color: var(--text-primary); font-weight: 600; }
+.lp-chosen .mono { font-size: 0.68rem; color: var(--text-muted); white-space: nowrap; } /* IDs stay in one piece */
+
+/* Hover hints (src/client/tooltip.ts): the app's own look instead of the browser's plain one. */
+.cn-tip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 0.4rem 0.65rem;
+  background: var(--bg-solid);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow-elevated);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.cn-tip[hidden] {
+  display: none;
+}
+.cn-tip-keys {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.35rem;
+  font: 600 0.7rem/1.5 ui-monospace, monospace;
+  color: var(--text-secondary);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+/* Folder details card (src/client/folder-card.ts), drawn inside the hint layer. */
+.cn-card {
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 0.7rem 0.85rem;
+  white-space: normal;
+}
+.fc-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.fc-name-col {
+  min-width: 0;
+}
+.fc-name-text {
+  overflow-wrap: anywhere;
+}
+.fc-name-col .fc-path {
+  font-weight: 400;
+}
+.fc-icon {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.1rem;
+  fill: none;
+  stroke: var(--accent-text, var(--accent));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fc-name-text + .fc-path {
+  margin-top: 0.2rem;
+}
+.fc-path {
+  font: 0.72rem/1.4 ui-monospace, monospace;
+  color: var(--accent-text, var(--text-secondary));
+  overflow-wrap: anywhere;
+}
+.fc-total {
+  margin-top: 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.fc-sub {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.fc-bar {
+  display: flex;
+  height: 6px;
+  margin: 0.4rem 0 0.55rem;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border-strong);
+}
+.fc-bar i {
+  display: block;
+  height: 100%;
+}
+/* The size bars (Settings > Storage, a folder's hover card, Note info) all use the same two colours: text = accent, files = amber */
+.fc-bar-text {
+  background: var(--accent);
+}
+.fc-bar-files {
+  background: var(--amber-text);
+  opacity: 0.9;
+}
+.fc-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1px 0;
+  font-size: 0.78rem;
+}
+.fc-k {
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.fc-v {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fc-strong .fc-v {
+  font-weight: 700;
+}
+.fc-subrow {
+  padding-left: 0.5rem;
+  font-size: 0.74rem;
+}
+.fc-hr {
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  margin: 0.45rem 0;
+}
+.fc-more,
+.fc-foot {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding-left: 0.5rem;
+}
+.fc-foot {
+  padding-left: 0;
+}
+
+.list-size {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.list-size.countable {
+  padding: 0 0.2rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.list-size.countable:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+/* All notes: quick sort on the screen (this session only; Settings keep the default): a button in the heading and its menu. */
+.list-sort-wrap { position: relative; display: inline-flex; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.list-sort-btn { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.18rem 0.55rem; font-size: 0.74rem; line-height: 1.3; white-space: nowrap; border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; font-family: inherit; }
+.list-sort-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+.list-sort-btn i { font-style: normal; color: var(--accent); font-weight: 600; }
+.list-sort-btn.changed { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.list-sort-menu {
+  position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 40; min-width: 12.5rem; padding: 0.4rem;
+  display: grid; gap: 1px; background: linear-gradient(var(--modal-bg), var(--modal-bg)), var(--bg-solid); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  font-size: 0.8rem; color: var(--text-primary);
+}
+.lsm-label { padding: 0.25rem 0.5rem 0.1rem; font-size: 0.68rem; color: var(--text-muted); }
+.lsm-item { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.4rem 0.5rem; text-align: left; font-size: 0.8rem; background: transparent; border: 0; border-radius: 6px; color: inherit; cursor: pointer; }
+.lsm-item:hover { background: var(--bg-surface-hover); }
+.lsm-item.cur { background: var(--accent-soft); }
+.lsm-item span:last-child { color: var(--accent); }
+.lsm-reset { margin-top: 0.2rem; border-top: 1px solid var(--border-hairline); border-radius: 0 0 6px 6px; color: var(--accent); }
+@media (pointer: coarse) { .list-sort-btn { min-height: 2.2rem; } .lsm-item { min-height: 2.6rem; align-items: center; } }
+
+/* The row under the note-list search box: Filters button (chips open in a popup over the list) and the three search toggles */
+.list-fr { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
+.list-fbtn { height: 1.75rem; }
+.list-fbtn em { font-style: normal; color: var(--accent); font-weight: 600; }
+.list-fr .st-flash { left: auto; right: 0; }
+.list-fpop {
+  position: absolute; top: calc(100% + 0.3rem); left: 0; right: 0; z-index: 40; padding: 0.55rem; max-height: 60vh; overflow: auto;
+  background: linear-gradient(var(--modal-bg), var(--modal-bg)), var(--bg-solid); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+.list-fpop .sf { margin: 0; }
+
+/* Folding headings (view only) */
+.rt-content h1, .rt-content h2, .rt-content h3, .rt-content h4, .rt-content h5, .rt-content h6 { position: relative; }
+.cn-fold-btn {
+  position: absolute; left: -1.4rem; top: 50%; transform: translateY(-50%);
+  width: 1.2rem; height: 1.2rem; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--text-muted); font-size: 0.8rem; line-height: 1;
+  opacity: 0.35; cursor: pointer; user-select: none;
+}
+.cn-fold-btn:hover, .cn-fold-closed .cn-fold-btn { opacity: 1; color: var(--accent); }
+.cn-folded { display: none !important; }
+.cn-fold-closed::after {
+  content: attr(data-hidden); margin-left: 0.6rem; padding: 0.05rem 0.5rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 400; letter-spacing: 0; vertical-align: middle;
+  background: var(--accent-soft); color: var(--text-muted);
+}
+@media print { .cn-fold-btn { display: none; } .cn-folded { display: block !important; } .cn-fold-closed::after { content: none; } }
+.toc-head { flex: 0 0 auto; }
+.toc-head-btns { display: flex; align-items: center; gap: 0.3rem; }
+.toc-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.3rem 0.4rem; }
+.toc-icon-btn svg { width: 16px; height: 16px; display: block; }
+
+/* "You were here …" bar */
+.resume-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.35rem 0.9rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--accent-border);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+.resume-text { flex: 1 1 12rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume-go { background: var(--accent-fill, var(--accent)); color: #fff; }
+.resume-go:hover { background: var(--accent-fill-hover, var(--accent-hover)); }
+.resume-x { padding-inline: 0.5rem; }
+.mb-custom { display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+/* the "away for" setting stays on one line: choice, number and unit side by side */
+.mb-oneline, .mb-oneline .mb-custom { flex-wrap: nowrap; }
+.mb-oneline .mb-custom input { width: 4.5rem; }
+.mb-oneline select { min-width: 0; }
+.mb-oneline.with-custom > select { width: 7.5rem; flex: 0 0 auto; }
+.mb-oneline .mb-custom select { width: 6.5rem; flex: 0 0 auto; }
+/* icons inside toolbar buttons (Undo / Redo) */
+.tb-btn.tb-icon svg { width: 18px; height: 18px; display: block; margin: 0 auto; }
+
+/* Note hover card and Note info panel */
+.nc-title { margin-top: 0.3rem; font-weight: 700; font-size: 0.95rem; line-height: 1.3; overflow-wrap: anywhere; color: var(--text-primary); }
+.note-info-wrap { position: relative; display: inline-block; }
+.note-info-wrap .info-btn { margin-left: 0; }
+.note-info-pop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 320px; max-width: calc(100vw - 24px);
+  padding: 0.7rem 0.85rem; background: var(--bg-solid); border: 1px solid var(--border-strong);
+  border-radius: 12px; box-shadow: var(--shadow-elevated); color: var(--text-primary); white-space: normal;
+}
+.ni-title { margin-top: 0.35rem; font-weight: 700; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.ni-copy { padding: 0 0.5rem; font-size: 0.75rem; }

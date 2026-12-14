@@ -1,0 +1,434 @@
+/* ---- embedded players (YouTube, a cloud's video page …) ---- */
+.rt-embed {
+  margin: 0.6rem 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  overflow: hidden;
+  white-space: normal;
+}
+.rt-embed.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+/* narrower than the note: ¾, ½ or a number of pixels (set on the element), never wider than the note */
+.rt-embed {
+  max-width: 100%;
+}
+.rt-embed.w-75 {
+  width: 75%;
+}
+.rt-embed.w-50 {
+  width: 50%;
+}
+.rt-embed-dim {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-right: 0.1rem;
+}
+.rt-embed-box {
+  position: relative;
+  background: #000;
+}
+.rt-embed.shape-auto[data-state='ok'] .rt-embed-box {
+  aspect-ratio: 16 / 9;
+}
+.rt-embed.shape-tall[data-state='ok'] .rt-embed-box {
+  aspect-ratio: 9 / 16;
+  width: min(100%, 360px);
+  max-height: 85vh;
+  margin: 0 auto;
+}
+.rt-embed-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.rt-embed:not([data-state='ok']) .rt-embed-box {
+  background: var(--bg-input);
+}
+.rt-embed-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  padding: 1rem 1.1rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+.rt-embed-msg strong {
+  color: var(--text-primary);
+}
+.rt-embed[data-state='blocked'] .rt-embed-msg strong {
+  color: var(--danger-text);
+}
+.rt-embed-reload {
+  margin-top: 0.3rem;
+}
+.rt-embed-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 0.85rem;
+}
+.rt-embed-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+.rt-embed-head {
+  flex: 1 1 5rem;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+/* in Edit mode the caption gets a row of its own, the size buttons go under it */
+.rt-embed.editing .rt-embed-head {
+  flex: 1 0 100%;
+}
+.rt-embed-caption {
+  flex: 1;
+  min-width: 6rem;
+  border: 0;
+  border-bottom: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  padding: 0.15rem 0.1rem;
+  outline: none;
+}
+.rt-embed-caption:focus {
+  border-bottom-color: var(--accent);
+}
+.rt-embed-caption[hidden],
+.rt-embed-name[hidden] {
+  display: none;
+}
+.rt-embed-name {
+  flex: 1 1 5rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+.rt-embed-sizes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.rt-embed-sizes[hidden] {
+  display: none;
+}
+.rt-embed-size {
+  min-width: 1.9rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  border-radius: 6px;
+}
+.rt-embed-size[hidden] {
+  display: none;
+}
+.rt-embed-size.on {
+  background: var(--accent-fill, var(--accent));
+  border-color: var(--accent-fill, var(--accent));
+  color: #fff;
+}
+.rt-embed-custom {
+  width: 4.6rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.78rem;
+  border-radius: 6px;
+}
+.rt-embed-custom.on {
+  border-color: var(--accent);
+}
+.rt-embed-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+.rt-embed-open {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+.rt-embed-open:hover {
+  text-decoration: underline;
+}
+.rt-embed-open[hidden],
+.rt-embed-remove[hidden] {
+  display: none;
+}
+.rt-embed-remove {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0 0.3rem;
+  cursor: pointer;
+}
+.rt-embed-remove:hover {
+  color: var(--danger-text);
+}
+
+/* the Embed tool's popup */
+.embed-pop {
+  width: min(400px, calc(100vw - 24px));
+}
+.embed-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.embed-picker textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 4.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+.embed-picker-err {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--danger-text);
+}
+.embed-picker-site {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.embed-picker-site.ok {
+  color: var(--text-secondary);
+}
+.embed-picker-site.ok span {
+  color: var(--accent);
+}
+.embed-picker-site.bad {
+  color: var(--danger-text);
+}
+.embed-picker-src {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.embed-picker-src code {
+  font-family: var(--font-mono);
+}
+.embed-picker-sizes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.embed-picker-sizes .bm-new-label {
+  margin: 0 0.3rem 0 0;
+}
+.embed-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ---- attached videos, pictures and documents ---- */
+.rt-media {
+  margin: 0.6rem 0;
+  padding: 0.55rem 0.7rem 0.45rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  max-width: 620px;
+  white-space: normal;
+}
+.rt-media.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.rt-media-preview {
+  margin-bottom: 0.5rem;
+}
+.rt-media-preview[hidden] {
+  display: none;
+}
+.rt-media-preview video,
+.rt-media-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 380px;
+  border-radius: 8px;
+  background: #000;
+}
+.rt-media-preview img {
+  background: transparent;
+}
+/* A picture shown in full: at its own size (pixel for pixel, so screenshot text stays sharp), the box hugging it. Only a picture
+   wider than the page or taller than 80% of the window is made smaller. 1.4rem + 2px = the box's padding and border. */
+.rt-media.pic-sized {
+  max-width: min(100%, max(22rem, calc(min(var(--pic-w), 80vh * var(--pic-ar)) + 1.4rem + 2px)));
+}
+.rt-media.pic-sized .rt-media-preview img {
+  max-height: 80vh;
+}
+.rt-media-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.rt-media-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.rt-media-card.compact .rt-media-icon {
+  font-size: 1.1rem;
+}
+.rt-media-info {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.rt-media-name {
+  font-weight: 600;
+  font-size: 0.92em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rt-media-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.rt-media-type {
+  font-weight: 700;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  padding: 0.05rem 0.4rem;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-border);
+}
+.rt-media-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+.rt-media-btn {
+  font-size: 0.8rem;
+  text-decoration: none;
+  color: var(--text-primary);
+  background: var(--bg-surface-hover);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  cursor: pointer;
+}
+.rt-media-btn:hover {
+  border-color: var(--accent);
+}
+.rt-media-btn[hidden] {
+  display: none;
+}
+.rt-content a.rt-media-btn {
+  text-decoration: none;
+  color: var(--text-primary);
+}
+
+/* ---- every attachment is one slim row with a ⋯ button ---- */
+.rt-chip-menu {
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-hover);
+  color: var(--text-primary);
+  border-radius: 6px;
+  padding: 0 0.5rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.rt-chip-menu:hover {
+  border-color: var(--accent);
+}
+.rt-media.chip .rt-media-preview {
+  flex: 1 0 100%;
+  margin: 0.2rem 0 0.1rem;
+}
+.rt-media.chip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin: 0.2rem 0;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+}
+/* The card and the caption box dissolve, so the icon, caption, type, size and buttons share one row. */
+.rt-media.chip .rt-media-card,
+.rt-media.chip .rt-audio-caption {
+  display: contents;
+}
+.rt-media.chip .rt-media-icon {
+  order: 0;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.rt-media.chip .rt-audio-input,
+.rt-media.chip .rt-chip-name {
+  order: 1;
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rt-media.chip .rt-chip-name {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.92em;
+}
+.rt-media.chip .rt-chip-name:hover {
+  text-decoration: underline;
+}
+.rt-media.chip .rt-media-info {
+  order: 2;
+  flex: 0 0 auto;
+}
+.rt-media.chip .rt-media-name {
+  display: none; /* the caption already names it; the file name is in the ⋯ menu */
+}
+.rt-media.chip .rt-media-meta {
+  margin: 0;
+}
+.rt-media.chip .rt-chip-menu {
+  order: 3;
+}
+.rt-media.chip .rt-audio-badge {
+  order: 4;
+}
+.rt-media.chip .rt-audio-remove {
+  order: 5;
+}
+.rt-media.chip .rt-planned {
+  order: 6;
+  flex: 1 0 100%;
+  margin: 0 0 0.1rem 1.5rem;
+}
+.rt-media.chip .rt-audio-input[hidden],
+.rt-media.chip .rt-chip-name[hidden],
+.rt-media.chip .rt-planned[hidden],
+.rt-media.chip .rt-audio-badge[hidden],
+.rt-media.chip .rt-audio-remove[hidden] {
+  display: none;
+}
+.rt-media.is-image .rt-chip-name,
+.rt-media.is-image .rt-chip-icon,
+.rt-media.is-image .rt-media-preview img {
+  cursor: zoom-in;
+}

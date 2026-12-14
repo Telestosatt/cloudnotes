@@ -1,0 +1,95 @@
+/* ---- clean A4 print / PDF export ---- */
+#print-root { display: none; }
+@page {
+  size: A4;
+  margin: 18mm 16mm 20mm;
+  /* page numbers are our own (the browser's footer is usually switched off so the site address stays out of the file) */
+  @bottom-center { content: counter(page) ' / ' counter(pages); font: 9pt sans-serif; color: #666; }
+}
+@page plain {
+  size: A4;
+  margin: 18mm 16mm 20mm;
+  @bottom-center { content: none; }
+}
+@page mobile {
+  /* "Printing in Android": no page margin, because a browser prints its own header and footer (date, site address)
+     only inside a page margin and Android's print window cannot switch them off. The paper margins come from the
+     .pr-sheet table instead, and there is no margin to print page numbers in. */
+  size: A4;
+  margin: 0;
+}
+@media print {
+  body.printing > *:not(#print-root) { display: none !important; }
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body.printing #print-root {
+    display: block;
+    color: #111;
+    background: #fff;
+    /* Same line spacing as the editor shows (Settings > Editor), so the PDF follows the note. */
+    font: 11pt/var(--editor-leading, 1.5) Georgia, 'Times New Roman', serif;
+  }
+  /* The note body wears the editor's own styles (quotes, code, callouts, tables, fonts, sizes, alignment, highlight),
+     with the light colour palette; only paper-specific things are set here. */
+  #print-root, #print-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-root .pr-body { min-height: 0; padding: 0; flex: none; font-family: var(--editor-font, inherit); font-size: var(--editor-size, 16px); line-height: var(--editor-leading, 1.5); color: #111; }
+  #print-root .pr-meta, #print-root figcaption { color: #666 !important; }
+  #print-root .pr-title { font: 700 22pt/1.2 system-ui, sans-serif; margin: 0 0 4pt; color: #111; }
+  #print-root:not(.pr-numbered) { page: plain; }
+  #print-root.pr-mobile { page: mobile; }
+  #print-root .pr-meta-empty { height: 0; padding: 0; }
+  #print-root .pr-meta { font: 9pt system-ui, sans-serif; color: #666; border-bottom: 1px solid #bbb; padding-bottom: 8pt; margin-bottom: 14pt; }
+  #print-root h1, #print-root h2, #print-root h3, #print-root h4 { break-after: avoid; }
+  #print-root p, #print-root li { orphans: 3; widows: 3; }
+  #print-root pre, #print-root blockquote, #print-root .pr-body tr, #print-root [data-type='callout'], #print-root .rt-callout { break-inside: avoid; }
+  /* the paper margins: the sheet's empty header and footer rows repeat on every page */
+  #print-root .pr-sheet { width: 100%; border-collapse: collapse; border: 0; break-inside: auto; }
+  #print-root .pr-sheet > thead { display: table-header-group; }
+  #print-root .pr-sheet > tfoot { display: table-footer-group; }
+  #print-root .pr-sheet > thead > tr > td, #print-root .pr-sheet > tfoot > tr > td, #print-root .pr-sheet > tbody > tr > td { padding: 0; border: 0; }
+  #print-root .pr-sheet > tbody > tr, #print-root .pr-sheet > tbody > tr > td { break-inside: auto; }
+  #print-root .pr-gap-top { height: 18mm; }
+  #print-root .pr-gap-bottom { height: 20mm; }
+  #print-root .pr-cell { padding: 0 16mm !important; }
+  #print-root pre { white-space: pre-wrap; }
+  #print-root .pr-body table { width: 100%; break-inside: auto; }
+  #print-root figure.pr-img { margin: 10pt 0; break-inside: avoid; text-align: center; }
+  #print-root figure.pr-img img { max-width: 100%; max-height: 235mm; height: auto; border: 1px solid #ddd; }
+  #print-root .pr-pic { display: inline-block; vertical-align: top; margin: 8pt 8pt 8pt 0; max-width: 100%; break-inside: avoid; text-align: center; }
+  #print-root .pr-pic img { display: block; max-width: 100%; max-height: 235mm; height: auto; border: 1px solid #ddd; }
+  #print-root .pr-pic.pr-sized img { width: 100%; max-height: none; }
+  #print-root .pr-pic .pr-pic-cap { display: block; font: italic 9pt system-ui, sans-serif; color: #555; margin-top: 3pt; }
+  #print-root figure.pr-img figcaption { font: italic 9pt system-ui, sans-serif; color: #555; margin-top: 3pt; }
+  #print-root .pr-file { font: 10pt system-ui, sans-serif; color: #333; border: 1px solid #ccc; border-radius: 4pt; padding: 4pt 8pt; break-inside: avoid; }
+}
+
+/* ---- PDF export window ---- */
+.pdf-dialog { max-width: 460px; }
+.pdf-group { border: 1px solid var(--border-strong); border-radius: 8px; margin: 0.6rem 0; padding: 0.4rem 0.8rem 0.6rem; }
+.pdf-group legend { font-size: 0.78rem; color: var(--text-muted); padding: 0 0.3rem; }
+.pdf-opt { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; margin: 0; padding: 0.3rem 0; text-align: left; font-weight: 400; cursor: pointer; }
+.pdf-row { display: flex; align-items: center; gap: 0.4rem; }
+.pdf-opt input[type='checkbox'] { flex: none; width: 1.1rem; min-width: 1.1rem; height: 1.1rem; margin: 0; padding: 0; }
+.pdf-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.8rem; }
+
+/* ---- ProseMirror base rules (TipTap normally injects these as a <style> element, which the security policy blocks) ---- */
+.ProseMirror { position: relative; word-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; -webkit-font-variant-ligatures: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0; }
+.ProseMirror [contenteditable='false'] { white-space: normal; }
+.ProseMirror [contenteditable='false'] [contenteditable='true'] { white-space: pre-wrap; }
+.ProseMirror pre { white-space: pre-wrap; }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection *::-moz-selection { background: transparent; }
+.ProseMirror-hideselection * { caret-color: transparent; }
+
+/* ---- Settings window: the same compact size as the rest of the app (toolbar buttons, side panes) ---- */
+.settings-modal { max-width: 760px; padding: 1.1rem 1.2rem; font-size: 0.86rem; }
+.settings-modal .modal-header { margin-bottom: 0.7rem; }
+.settings-modal .modal-header h3 { font-size: 1rem; }
+.settings-modal :where(button) { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+.settings-modal :where(input:not([type='checkbox']):not([type='radio']), select, textarea) { padding: 0.35rem 0.6rem; font-size: 0.84rem; }
+.settings-modal .tabs { gap: 0.25rem; padding-bottom: 0.6rem; margin-bottom: 0.9rem; }
+.settings-modal .tab-btn { font-size: 0.8rem; padding: 0.3rem 0.6rem; }
+.settings-modal .section-box { padding: 0.75rem 0.85rem; margin-bottom: 0.75rem; }
+.settings-modal .section-box h4 { font-size: 0.88rem; margin-bottom: 0.5rem; }
+.settings-modal .hint { font-size: 0.76rem; }
+.settings-modal .setting-text label { font-size: 0.84rem; }

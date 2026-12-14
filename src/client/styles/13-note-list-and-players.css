@@ -1,0 +1,354 @@
+/* ---- collapsible note list ---- */
+.list-heading-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.list-collapse-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.3rem 0 0.3rem 0.1rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.list-collapse-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  stroke-width: 2.4;
+}
+.list-collapse-btn:hover {
+  color: var(--text-primary);
+}
+.list-expand-btn {
+  display: none;
+}
+@media (min-width: 681px) {
+  html[data-list='collapsed'] .listpane.list-collapsible {
+    width: 34px;
+  }
+  html[data-list='collapsed'] .listpane.list-collapsible > :not(.list-expand-btn) {
+    display: none;
+  }
+  html[data-list='collapsed'] .list-expand-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    height: 100%;
+    padding: 0.7rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1.15rem;
+  }
+  html[data-list='collapsed'] .list-expand-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-surface-hover);
+  }
+  .list-expand-label {
+    writing-mode: vertical-rl;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+@media (max-width: 680px) {
+  .list-collapse-btn {
+    display: none;
+  }
+}
+
+.info-btn {
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  border: 0;
+  background: none;
+  color: var(--accent, inherit);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.info-box {
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.info-box p {
+  margin: 0.2rem 0;
+}
+.info-box ul {
+  margin: 0.2rem 0;
+  padding-left: 1.1rem;
+}
+.setting-label-line {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.info-btn {
+  margin-left: 0;
+}
+.mb-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+.mb-custom input {
+  width: 6.5rem;
+}
+.mb-warn {
+  flex-basis: 100%;
+  font-size: 0.78rem;
+  color: var(--warn, #d9a441);
+  text-align: right;
+}
+.rt-planned {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.upload-progress {
+  margin: 0.4rem 0 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+.upload-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.upload-bar {
+  height: 6px;
+  margin: 0.4rem 0;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.25);
+  overflow: hidden;
+}
+.upload-bar-fill {
+  height: 100%;
+  background: var(--accent, #4f8cff);
+  transition: width 0.15s linear;
+}
+.upload-detail {
+  color: var(--muted);
+}
+.upload-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.upload-cancel {
+  flex: none;
+  padding: 0.1rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.upload-ask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-hairline);
+}
+.upload-ask-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+.upload-ask button {
+  padding: 0.1rem 0.7rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+@media (pointer: coarse) {
+  .upload-cancel,
+  .upload-ask button {
+    min-height: 44px;
+    padding: 0.3rem 0.9rem;
+  }
+}
+.upload-keep {
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.rt-speed {
+  position: relative;
+  display: inline-block;
+}
+.rt-media-preview .rt-speed {
+  display: block;
+  margin-top: 0.3rem;
+}
+.rt-speed-btn,
+.rt-speed-menu button {
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 6px;
+  background: var(--panel, transparent);
+  color: inherit;
+  padding: 0.15rem 0.55rem;
+}
+.rt-speed-menu {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content; /* as wide as its content, however narrow the player it hangs from */
+  min-width: 9rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border, #ccc);
+  border-radius: 8px;
+  background: var(--bg, #fff);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.rt-speed-menu.down {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+.rt-speed-menu[hidden] {
+  display: none;
+}
+.rt-speed-menu button {
+  text-align: left;
+  white-space: nowrap;
+  border-color: transparent;
+}
+.rt-speed-menu button.on {
+  font-weight: 700;
+  border-color: var(--border, #ccc);
+}
+.rt-speed-custom {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+.rt-speed-custom .rt-speed-set {
+  flex: 0 0 auto;
+  text-align: center;
+}
+.rt-speed-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 5.5rem;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.15rem 0.3rem;
+}
+
+/* ---- Plyr players (audio and video) ---- */
+.rt-audio .plyr,
+.rt-lightbox .plyr,
+.rt-media-preview .plyr {
+  --plyr-color-main: var(--accent);
+  --plyr-font-family: inherit;
+  --plyr-audio-controls-background: var(--bg-surface);
+  --plyr-audio-control-color: var(--text-primary);
+  --plyr-audio-control-color-hover: #fff;
+  --plyr-menu-background: var(--bg-solid);
+  --plyr-menu-color: var(--text-primary);
+  --plyr-menu-arrow-color: var(--text-secondary);
+  --plyr-menu-border-color: var(--border-strong);
+  --plyr-menu-radius: 8px;
+  --plyr-control-radius: 6px;
+  --plyr-video-control-background-hover: var(--accent);
+  --plyr-tooltip-background: var(--bg-solid);
+  --plyr-tooltip-color: var(--text-primary);
+}
+.rt-audio-bar .plyr--audio {
+  flex: 1 1 340px; /* wraps onto its own line before it gets too narrow to use */
+  min-width: 0;
+}
+.rt-audio-bar .plyr__time {
+  white-space: nowrap;
+}
+.rt-audio-bar .plyr audio {
+  height: auto;
+  flex: none;
+}
+.rt-audio-bar .plyr--audio .plyr__controls {
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+.rt-media-preview .plyr--video {
+  max-width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+/* The speed menu of the audio player opens downwards (the player often sits near the top of the visible page). */
+.rt-audio .plyr__menu__container {
+  bottom: auto;
+  top: calc(100% + 10px);
+  transform-origin: 90% 0;
+}
+.rt-audio .plyr__menu__container::after {
+  bottom: auto;
+  top: -7px;
+  border-top-color: transparent;
+  border-bottom-color: var(--plyr-menu-background, #fff);
+  border-width: 4px;
+}
+/* Fullscreen: the height cap that keeps a video small inside the note must not apply. */
+.rt-media-preview .plyr:fullscreen video,
+.rt-media-preview .plyr--fullscreen-active video,
+.rt-media-preview .plyr--fullscreen-fallback video {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+.rt-media-preview .plyr:fullscreen,
+.rt-media-preview .plyr--fullscreen-active,
+.rt-media-preview .plyr--fullscreen-fallback {
+  max-width: none;
+  border-radius: 0;
+}
+/* The same in the player overlay: its width and height caps must not apply in fullscreen. */
+.rt-lightbox-player .plyr:fullscreen,
+.rt-lightbox-player .plyr--fullscreen-active,
+.rt-lightbox-player .plyr--fullscreen-fallback {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.rt-lightbox-player .plyr:fullscreen video,
+.rt-lightbox-player .plyr--fullscreen-active video,
+.rt-lightbox-player .plyr--fullscreen-fallback video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 0;
+}

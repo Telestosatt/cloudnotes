@@ -1,0 +1,24 @@
+/* The stylesheet is split by area into styles/*.css. The order of these imports is the order of the rules: later files override earlier ones. */
+@import './styles/01-themes.css';
+@import './styles/02-base.css';
+@import './styles/03-auth-and-shell.css';
+@import './styles/04-workspace.css';
+@import './styles/05-modals.css';
+@import './styles/06-responsive-drawer.css';
+@import './styles/07-toolbar-and-menus.css';
+@import './styles/08-editor-content.css';
+@import './styles/09-lists-trash-and-settings.css';
+@import './styles/10-recorder-and-audio.css';
+@import './styles/11-embeds-and-attachments.css';
+@import './styles/12-pictures-and-overlay.css';
+@import './styles/13-note-list-and-players.css';
+@import './styles/14-search.css';
+@import './styles/15-print-and-pdf.css';
+@import './styles/16-app-lock.css';
+@import './styles/17-panels-and-popups.css';
+@import './styles/18-responsive-touch.css';
+@import './styles/19-update-bar-and-speed-menu.css';
+@import './styles/20-sections-and-code-blocks.css';
+@import './styles/21-fonts.css';
+@import './styles/22-transcribe-voice-and-ai.css';
+@import './styles/23-highlights-and-crop.css';

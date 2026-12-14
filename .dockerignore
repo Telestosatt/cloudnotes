@@ -1,0 +1,14 @@
+node_modules
+dist
+docker/dist
+.git
+.github
+.test-out
+.shots
+.wrangler
+.dev.vars
+.env
+*.log
+tests/_*.ts
+FEATURES-CHANGES.md
+data

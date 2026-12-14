@@ -1,0 +1,102 @@
+/* ==========================================================================
+   Responsive: folders become a drawer, then list/editor become one pane
+   ========================================================================== */
+@media (max-width: 960px) {
+  .menu-btn {
+    display: inline-flex;
+  }
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 48px;
+    bottom: 0;
+    background: var(--bg-solid);
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: var(--shadow-elevated);
+    z-index: 40;
+  }
+  .sidebar.open {
+    transform: none;
+  }
+  .drawer-backdrop.open {
+    display: block;
+    position: fixed;
+    inset: 48px 0 0 0;
+    background: var(--modal-backdrop);
+    z-index: 35;
+  }
+  .theme-switch {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .listpane {
+    width: 100%;
+    border-right: 0;
+  }
+  .ws.mv-editor .listpane,
+  .ws.mv-list .editor {
+    display: none;
+  }
+  .back-btn {
+    display: inline-flex;
+  }
+  .editor-scroll {
+    padding: 1rem;
+  }
+  .top-btn .label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-pill .dot {
+    animation: none;
+  }
+  .sidebar,
+  .tree-row .chev svg {
+    transition: none;
+  }
+}
+
+.tree-children {
+  padding-left: 0.85rem;
+}
+.conn-banner {
+  margin: 0;
+  border-radius: 0;
+  flex: 0 0 auto;
+}
+
+.unsaved-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--amber-text);
+}
+.card-note.opening {
+  opacity: 0.6;
+}
+.field-error {
+  margin-top: -0.4rem;
+  font-size: 0.8rem;
+  color: var(--err);
+}
+.note-title[aria-invalid='true'] {
+  box-shadow: 0 1px 0 var(--err);
+}
+
+.tip {
+  display: inline-flex;
+}
+.id-chip.new {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+}
+.card-note.draft {
+  border-style: dashed;
+}

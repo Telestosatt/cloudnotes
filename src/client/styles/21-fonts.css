@@ -1,0 +1,26 @@
+/* Fonts for the toolbar's font list. They ship with the app (the files are only downloaded when a note uses them) and keep working offline.
+   Named "CN ..." so they never replace a font the device has under the same name in other parts of the app. */
+@font-face { font-family: 'CN Carlito'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/carlito-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Carlito'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/carlito-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Carlito'; font-style: italic; font-weight: 400; font-display: swap; src: url('../fonts/carlito-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'CN Carlito'; font-style: italic; font-weight: 700; font-display: swap; src: url('../fonts/carlito-latin-700-italic.woff2') format('woff2'); }
+@font-face { font-family: 'CN Tinos'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/tinos-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Tinos'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/tinos-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Tinos'; font-style: italic; font-weight: 400; font-display: swap; src: url('../fonts/tinos-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'CN Tinos'; font-style: italic; font-weight: 700; font-display: swap; src: url('../fonts/tinos-latin-700-italic.woff2') format('woff2'); }
+@font-face { font-family: 'CN JetBrains Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN JetBrains Mono'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN JetBrains Mono'; font-style: italic; font-weight: 400; font-display: swap; src: url('../fonts/jetbrains-mono-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'CN Handlee'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/handlee-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Kalam'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/kalam-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Kalam'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/kalam-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'CN Patrick Hand'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/patrick-hand-latin-400-normal.woff2') format('woff2'); }
+
+/* each name in the font list is written in its own font (desktop browsers; phones show their own list) */
+.fo-carlito { font-family: var(--ff-carlito); }
+.fo-tinos { font-family: var(--ff-tinos); }
+.fo-handlee { font-family: var(--ff-handlee); }
+.fo-jetbrains { font-family: var(--ff-jetbrains); }
+.fo-kalam { font-family: var(--ff-kalam); }
+.fo-patrick { font-family: var(--ff-patrick); }
+.fo-system { font-family: var(--font-ui); }

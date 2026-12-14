@@ -1,0 +1,5 @@
+# Copy this file to .dev.vars (git-ignored) for local development with `npm run dev`.
+# On a real deployment these are set with `npx wrangler secret put NAME`.
+MASTER_PASSWORD=change-me
+# 32 or more random characters, for example from: openssl rand -hex 32
+SESSION_SECRET=replace-with-32-or-more-random-characters

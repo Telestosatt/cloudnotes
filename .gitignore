@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.test-out/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store
+.shots/
+.env
+docker/dist/
+/data/

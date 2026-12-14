@@ -1,0 +1,120 @@
+/* ---- highlight colours: the dots are the same everywhere; the tints on the text are tuned per theme ---- */
+:root,
+[data-theme='obsidian'],
+[data-theme='midnight'] {
+  --hl-maroon-dot: #be123c; --hl-brown-dot: #b45309; --hl-rose-dot: #fb7185; --hl-green-dot: #4ade80; --hl-yellow-dot: #facc15;
+  --hl-maroon: rgba(190, 18, 60, 0.55);
+  --hl-brown: rgba(180, 83, 9, 0.55);
+  --hl-rose: rgba(251, 113, 133, 0.4);
+  --hl-green: rgba(74, 222, 128, 0.36);
+  --hl-yellow: rgba(250, 204, 21, 0.38);
+}
+[data-theme='daylight'] {
+  --hl-maroon: rgba(159, 18, 57, 0.42);
+  --hl-brown: rgba(180, 83, 9, 0.3);
+  --hl-rose: rgba(251, 113, 133, 0.42);
+  --hl-green: rgba(74, 222, 128, 0.45);
+  --hl-yellow: rgba(250, 204, 21, 0.38);
+}
+@media print {
+  #print-root mark[data-hl='maroon'] { background: rgba(159, 18, 57, 0.42); }
+  #print-root mark[data-hl='brown'] { background: rgba(180, 83, 9, 0.3); }
+  #print-root mark[data-hl='rose'] { background: rgba(251, 113, 133, 0.42); }
+  #print-root mark[data-hl='green'] { background: rgba(74, 222, 128, 0.45); }
+  #print-root mark:not([data-hl]) { background: rgba(250, 204, 21, 0.38); }
+}
+
+/* Crop dialog (a picture that is not uploaded yet; mouse only) */
+.rt-crop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  background: #030407;
+  outline: none;
+}
+.rt-crop-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden; /* the frame's dark outside shadow stays inside the picture area and never dims the buttons */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+.rt-crop-wrap {
+  position: relative;
+  line-height: 0;
+  user-select: none;
+}
+.rt-crop-img {
+  display: block;
+  max-width: calc(100vw - 3rem);
+  max-height: calc(100vh - 9rem);
+  user-select: none;
+}
+.rt-crop-box {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.55);
+  cursor: move;
+  touch-action: none;
+}
+.rt-crop-h {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border: 1px solid #fff;
+  border-radius: 2px;
+  touch-action: none;
+}
+.rt-crop-h.nw { left: -7px; top: -7px; cursor: nwse-resize; }
+.rt-crop-h.n { left: calc(50% - 6px); top: -7px; cursor: ns-resize; }
+.rt-crop-h.ne { right: -7px; top: -7px; cursor: nesw-resize; }
+.rt-crop-h.e { right: -7px; top: calc(50% - 6px); cursor: ew-resize; }
+.rt-crop-h.se { right: -7px; bottom: -7px; cursor: nwse-resize; }
+.rt-crop-h.s { left: calc(50% - 6px); bottom: -7px; cursor: ns-resize; }
+.rt-crop-h.sw { left: -7px; bottom: -7px; cursor: nesw-resize; }
+.rt-crop-h.w { left: -7px; top: calc(50% - 6px); cursor: ew-resize; }
+.rt-crop-size {
+  position: absolute;
+  left: 0;
+  top: -1.6rem;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: #fff;
+  pointer-events: none;
+}
+.rt-crop-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 0.8rem 1.2rem;
+  border-top: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+.rt-crop-hint {
+  margin-right: auto;
+  font-size: 0.85rem;
+}
+.rt-crop-btn {
+  padding: 0.4rem 1rem;
+  font-size: 0.85rem;
+}
+.rt-crop-btn:not(.btn-accent) {
+  color: var(--text-primary);
+}
+/* Colours, hover and the "primary" look come from the app's own button styles, so every theme keeps its feel */
+.rt-crop-btn:disabled {
+  cursor: default;
+  transition: none; /* ready / not-yet switches instantly while the frame is dragged across its original size */
+}
+@media print {
+  .rt-crop {
+    display: none;
+  }
+}

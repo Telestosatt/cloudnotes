@@ -1,0 +1,346 @@
+/* ==========================================================================
+   Empty states and loading skeletons (note list)
+   ========================================================================== */
+.empty-list.rich {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 2.2rem 1rem;
+}
+.empty-list.rich .el-ico {
+  width: 38px;
+  height: 38px;
+  color: var(--accent);
+  opacity: 0.75;
+  padding: 9px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+.empty-list.rich .el-text {
+  max-width: 17rem;
+  line-height: 1.45;
+}
+.list-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sk-card {
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.sk-line {
+  height: 0.62rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--bg-surface-hover) 0%, var(--border-strong) 50%, var(--bg-surface-hover) 100%);
+  background-size: 220% 100%;
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+}
+.sk-line.sk-title {
+  height: 0.8rem;
+}
+.sk-line.sk-meta {
+  width: 38%;
+}
+@keyframes sk-shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-line {
+    animation: none;
+  }
+}
+.empty-state .es-ico {
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  opacity: 0.7;
+  padding: 11px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  margin-bottom: 0.4rem;
+}
+.shortcuts-sheet {
+  width: min(32rem, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.shortcuts-sheet .shortcut-fixed {
+  margin: 0;
+}
+
+/* ==========================================================================
+   Command palette (Ctrl+K)
+   ========================================================================== */
+.cp-box {
+  max-height: 70vh;
+}
+.cp-crumb {
+  margin: 0.7rem 1rem 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cp-error {
+  margin: 0 0.75rem 0.4rem;
+  padding: 0.4rem 0.7rem;
+}
+.cp-item {
+  padding: 0.5rem 0.7rem;
+}
+.cp-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.cp-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.cp-sub {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.cp-path {
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cp-kbd {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 5px;
+  padding: 0.05rem 0.4rem;
+}
+
+/* ==========================================================================
+   Settings > Storage
+   ========================================================================== */
+.storage-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.3rem 0 0.6rem;
+}
+.storage-total .st-big {
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.storage-bar {
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--amber-text);
+  opacity: 0.9;
+}
+.storage-bar .st-text {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.storage-legend {
+  display: flex;
+  gap: 1.2rem;
+  margin: 0.5rem 0 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.storage-legend .sw {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  margin-right: 0.3rem;
+  vertical-align: -1px;
+}
+.storage-legend .sw.st-text {
+  background: var(--accent);
+}
+.storage-legend .sw.st-files {
+  background: var(--amber-text);
+}
+.storage-legend strong {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.storage-rows {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+}
+.storage-rows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border-hairline);
+}
+.storage-rows li:first-child {
+  border-top: 0;
+}
+.storage-rows .st-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.storage-rows .st-sub {
+  margin-left: 0.6rem;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.storage-rows .st-bytes {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   Sync status popup (the cloud chip in the top bar)
+   ========================================================================== */
+.sync-wrap { position: relative; display: inline-block; }
+.sync-pop {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 70; width: 340px; max-width: calc(100vw - 24px);
+  padding: 0.7rem 0.85rem; background: var(--bg-solid); border: 1px solid var(--border-strong);
+  border-radius: 12px; box-shadow: var(--shadow-elevated); color: var(--text-primary); white-space: normal; text-align: left;
+  font-size: 0.85rem; font-weight: 400;
+}
+.sync-pop .sync-problem { margin: 0.5rem 0; padding: 0.45rem 0.65rem; font-size: 0.8rem; }
+.sync-pop .sync-index { margin-top: 0.4rem; }
+.sync-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; flex-wrap: wrap; }
+
+/* Link preview card (hover a link or chip that points to another note) */
+.np-text {
+  margin: 0.35rem 0 0.1rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  max-width: 21rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.np-text.empty {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ==========================================================================
+   First-run tour
+   ========================================================================== */
+.tour-layer { position: fixed; inset: 0; z-index: 200; }
+.tour-dim { position: absolute; inset: 0; background: var(--modal-backdrop); }
+.tour-spot {
+  position: absolute; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 0 9999px var(--modal-backdrop), 0 0 0 2px var(--accent);
+  transition: all 0.2s ease;
+}
+.tour-card {
+  position: absolute; padding: 0.9rem 1rem; background: var(--bg-solid); border: 1px solid var(--border-strong);
+  border-radius: 14px; box-shadow: var(--shadow-elevated); color: var(--text-primary);
+}
+.tour-card h3 { margin: 0.2rem 0 0.35rem; font-size: 1.05rem; }
+.tour-card p { margin: 0 0 0.8rem; font-size: 0.85rem; line-height: 1.5; color: var(--text-secondary); }
+.tour-step { font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.tour-actions { display: flex; align-items: center; gap: 0.5rem; }
+.tour-spacer { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+/* ==========================================================================
+   Search filter chips (note-list search and search over all notes)
+   ========================================================================== */
+.sf { margin: 0.35rem 0 0.1rem; }
+.sf-row { display: flex; flex-wrap: wrap; gap: 0.45rem 0.35rem; align-items: center; }
+.sf-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; margin: 0; padding: 0.18rem 0.55rem; font-size: 0.74rem; line-height: 1.3;
+  border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--bg-surface); color: var(--text-secondary);
+  cursor: pointer; font-family: inherit;
+}
+.sf-chip:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+.sf-chip.on { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.sf-chip select {
+  border: 0; background: transparent; color: inherit; font: inherit; width: auto; cursor: pointer; outline: none;
+  max-width: 9.5rem;
+  /* A drop-down clips what sticks out of its box, and the left foot of a capital A (and other letters) reaches a little left of the text start in some fonts:
+     a little inner room on the left, taken back with the same negative margin, so nothing moves */
+  padding: 0 0 0 0.2rem; margin: 0 0 0 -0.2rem;
+}
+.sf-chip select option { background: var(--bg-solid); color: var(--text-primary); }
+.sf-chip .sf-num { width: 4.2rem; border: 0; background: transparent; color: inherit; font: inherit; padding: 0; margin: 0; outline: none; -moz-appearance: textfield; }
+.sf-chip .sf-num::-webkit-outer-spin-button, .sf-chip .sf-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sf-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sf-clear { border: 0; background: transparent; color: var(--accent); font-size: 0.74rem; padding: 0.18rem 0.3rem; cursor: pointer; text-decoration: underline; }
+.sf-note { margin-top: 0.3rem; font-size: 0.72rem; }
+.gs-box .sf { margin: 0 1rem 0.4rem; }
+.gs-recent { padding: 0.2rem 0.9rem 0.5rem; }
+.gs-recent-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 0.3rem; }
+.gs-recent-head button { border: 0; background: transparent; color: var(--accent); font-size: 0.72rem; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.gs-recent-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+/* Settings search */
+.settings-modal .modal-header { gap: 0.75rem; }
+.settings-search { flex: 1 1 auto; max-width: 15rem; margin: 0 0 0 auto; padding: 0.35rem 0.6rem; font-size: 0.85rem; }
+.settings-results { display: block; }
+.ss-block { margin-bottom: 0.4rem; }
+.ss-block[hidden], .settings-results [hidden] { display: none !important; }
+.ss-head {
+  display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0.4rem 0.2rem 0.2rem;
+  font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); cursor: pointer;
+}
+.ss-head:hover { text-decoration: underline; }
+
+/* Template chips on a new, empty note */
+.tpl-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.2rem 0 0.7rem; }
+.tpl-label { font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); margin-right: 0.2rem; }
+.tpl-chip { font-size: 0.8rem; padding: 0.25rem 0.7rem; }
+
+/* Display mode: reading width, progress line and "min left" */
+.editor-inner[data-reading='on'] { max-width: var(--reading-width, var(--editor-width, 740px)); }
+html.focus-mode .editor-inner[data-reading='on'] { max-width: var(--focus-width, 1150px); }
+.read-line { position: fixed; height: 3px; z-index: 30; pointer-events: none; background: var(--border-hairline); }
+.read-line i { display: block; height: 100%; background: var(--accent); border-radius: 0 3px 3px 0; transition: width 0.1s linear; }
+.read-pill {
+  position: fixed; z-index: 30; transform: translate(-100%, -100%); pointer-events: none; padding: 0.2rem 0.6rem;
+  font-size: 0.74rem; border-radius: 999px; background: var(--bg-solid); color: var(--text-secondary);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-elevated); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .read-line i { transition: none; } }
+
+/* Settings > Templates */
+.tpl-list { list-style: none; margin: 0.4rem 0 0.8rem; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.tpl-item { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0.7rem; border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-input); }
+.tpl-item-text { display: flex; flex-direction: column; min-width: 0; }
+.tpl-actions { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.tpl-editor { border: 1px solid var(--border-hairline); border-radius: 10px; padding: 0.8rem; margin-top: 0.4rem; }
+.tpl-editor textarea { width: 100%; font-family: var(--font-mono, monospace); }
+.tpl-rich { border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-input); overflow: hidden; }
+.tpl-rich-body { max-height: 320px; min-height: 160px; overflow-y: auto; padding: 0.6rem 0.8rem; max-width: none; margin: 0; }
+.tpl-rich-body .ProseMirror { min-height: 140px; outline: none; }

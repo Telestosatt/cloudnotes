@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Modals
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--modal-backdrop);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 50;
+}
+.modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--modal-bg);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 1.4rem;
+  box-shadow: var(--shadow-elevated);
+}
+.modal.sm {
+  max-width: 440px;
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.1rem;
+}
+.move-tree {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 0.4rem;
+  background: var(--bg-input);
+}
+.move-target {
+  margin: 0.7rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border-hairline);
+  padding-bottom: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+.tab-btn.active {
+  background: var(--accent-fill, var(--accent));
+  border-color: var(--accent-fill, var(--accent));
+  color: #ffffff;
+}
+.section-box {
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: var(--bg-surface);
+}
+.section-box h4 {
+  margin: 0 0 0.65rem;
+  font-size: 0.98rem;
+}
+.qr-box {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 0.75rem 0;
+}
+.qr-box img {
+  width: 168px;
+  height: 168px;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 6px;
+}
+.codes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  margin-top: 0.65rem;
+}
+.code-chip {
+  background: var(--bg-input);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 0.35rem 0.55rem;
+  text-align: center;
+}
+
+/* Settings → Embedded → Allowed sites for embeds */
+.embed-sites {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.embed-site {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.7rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-input);
+}
+.embed-site-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+.embed-site-remove {
+  flex: 0 0 auto;
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+}
+.embed-sites-empty {
+  margin: 0 0 0.75rem;
+}
+.embed-site-add-row {
+  display: flex;
+  gap: 0.5rem;
+}
+.embed-site-add-row input {
+  flex: 1;
+  min-width: 0;
+}
+.embed-site-err {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--danger-text);
+}

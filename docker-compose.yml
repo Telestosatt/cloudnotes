@@ -1,0 +1,29 @@
+# CloudNotes on your own server. Copy .env.example to .env, fill it in, then:  docker compose up -d --build
+services:
+  cloudnotes:
+    build: .
+    image: cloudnotes:local
+    container_name: cloudnotes
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # nginx (or another proxy you control) sits in front and sets X-Forwarded-For / X-Forwarded-Proto
+      TRUST_PROXY: "1"
+    ports:
+      # only this machine can reach it; the public side is your nginx with HTTPS
+      - "127.0.0.1:${HOST_PORT:-8787}:8787"
+    volumes:
+      # Where the settings database lives (sessions, 2FA, saved storage logins). Use ONE of the two lines.
+      #
+      # 1) Default: a Docker-managed volume. Survives restarts, rebuilds and `docker compose down`.
+      - cloudnotes-data:/data
+      #
+      # 2) Or a folder on this server, easy to see and back up. Comment out line 1 and uncomment this one.
+      #    The format is  <folder on the server>:/data
+      #      - the part BEFORE the colon is YOUR folder: change it to a real path, for example /home/youruser/cloudnotes-data
+      #      - the part AFTER the colon (/data) is the place inside the container: never change it
+      #    The folder must exist and belong to user 1000 first (steps in docs/DOCKER.md).
+      # - /home/youruser/cloudnotes-data:/data
+
+volumes:
+  cloudnotes-data:
