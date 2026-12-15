@@ -58,6 +58,9 @@ export interface ToolbarProps {
   onItalic: () => void;
   onUnderline: () => void;
   onStrike: () => void;
+  onCode: () => void;
+  onCodeBlock: () => void;
+  onQuote: () => void;
   /** Highlight: with words selected it highlights them; double-click keeps it on for several selections. */
   onHighlight: (sticky?: boolean) => void;
   onHighlightColor: (color: HlColor | null) => void;
@@ -643,6 +646,9 @@ export function EditorToolbar(p: ToolbarProps) {
         <TbButton label="Strikethrough" title={why('Strikethrough')} disabled={off} active={p.format.strike} className="tb-s" onClick={p.onStrike}>
           S
         </TbButton>
+        <TbButton label="Inline code" title={why('Inline code: shows the selected words in fixed-width type')} disabled={off} active={p.format.code} className="tb-mono" onClick={p.onCode}>
+          {'</>'}
+        </TbButton>
         <TbButton
           label="Highlight"
           title={why('Highlight (Ctrl+Shift+H): highlights the selected words in the colour shown. Double-click to keep highlighting more words; Esc lets go.')}
@@ -685,8 +691,17 @@ export function EditorToolbar(p: ToolbarProps) {
         <TbButton label="Table" title={why('Insert table')} disabled={off} onClick={p.onTable}>
           ▦ Table
         </TbButton>
+      </div>
+
+      <div className="tb-group">
         <TbButton label="Callout" title={why('Insert callout box')} disabled={off} onClick={p.onCallout}>
           ❝ Callout
+        </TbButton>
+        <TbButton label="Code block" title={why('Code block: a box for several lines of code')} disabled={off} active={p.format.codeBlock} onClick={p.onCodeBlock}>
+          {'{ }'} Code block
+        </TbButton>
+        <TbButton label="Quote" title={why('Quote: a block with a bar at its left, for words quoted from somewhere else')} disabled={off} active={p.format.quote} onClick={p.onQuote}>
+          ❙ Quote
         </TbButton>
         {p.onSection && (
           <TbButton

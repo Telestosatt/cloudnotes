@@ -135,6 +135,12 @@ export interface RichEditorHandle {
   italic: () => void;
   underline: () => void;
   strike: () => void;
+  /** Inline code (`like this`) for the selected words. */
+  code: () => void;
+  /** Turns the paragraph into a code block, or back. */
+  codeBlock: () => void;
+  /** Turns the paragraph into a quote, or back. */
+  quote: () => void;
   /** The Highlight button. With words selected it highlights them (or removes the highlight); with none it waits for the next words. Pressed while armed it lets go. `sticky` (double-click) keeps it on. */
   highlight: (sticky?: boolean) => void;
   /** Picks the colour (null = none): applied to the selected words at once, and used by the Highlight button from now on. */
@@ -371,6 +377,9 @@ function readState(ed: Editor, painter: PaintFmt | null = null, hlColor: HlColor
       underline: ed.isActive('underline'),
       strike: ed.isActive('strike'),
       mark: ed.isActive('highlight'),
+      code: ed.isActive('code'),
+      codeBlock: ed.isActive('codeBlock'),
+      quote: ed.isActive('blockquote'),
       bullet: ed.isActive('bulletList'),
       ordered: ed.isActive('orderedList'),
       family: ts.fontFamily ?? 'sans',
@@ -1372,6 +1381,9 @@ export const RichEditor = forwardRef<RichEditorHandle, Props>(function RichEdito
         italic: () => run((e) => e.chain().focus().toggleItalic().run()),
         underline: () => run((e) => e.chain().focus().toggleUnderline().run()),
         strike: () => run((e) => e.chain().focus().toggleStrike().run()),
+        code: () => run((e) => e.chain().focus().toggleCode().run()),
+        codeBlock: () => run((e) => e.chain().focus().toggleCodeBlock().run()),
+        quote: () => run((e) => e.chain().focus().toggleBlockquote().run()),
         highlight: (sticky = false) => run((e) => highlightButton(e, sticky)),
         highlightColor: (color) => run((e) => highlightPick(e, color)),
         clearFormat: () => run((e) => clearText(e.chain().focus()).setFontStyle({ fontFamily: null, fontSize: null }).run()),

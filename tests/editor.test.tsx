@@ -1381,6 +1381,50 @@ test('files in a running Save cannot be removed (voice note, video, file, pictur
   await m.unmount();
 });
 
+test('a delete that arrives without a Backspace key (a phone keyboard) asks about a saved picture too, once, and can be refused', async () => {
+  const asked: string[] = [];
+  let answer = false;
+  const m = await mount('One ![a](media/a.png) two ![b](media/b.png)', { confirmRemove: (file) => (asked.push(file), file === 'b.png' ? true : answer) });
+  const del = (type = 'deleteContentBackward', cancelable = true) => {
+    const e = new win.InputEvent('beforeinput', { inputType: type, bubbles: true, cancelable });
+    m.editor.view.dom.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  let after = 0;
+  m.editor.state.doc.descendants((n, pos) => {
+    if (n.type.name === 'pictureFile' && !after) after = pos + n.nodeSize;
+  });
+  await act(async () => void m.editor.commands.setTextSelection(after));
+  assert.equal(del(), true, 'saying No stops the delete');
+  assert.deepEqual(asked, ['a.png']);
+  // forward delete with the caret just before the picture
+  await act(async () => void m.editor.commands.setTextSelection(after - 1));
+  assert.equal(del('deleteContentForward'), true, 'Delete is guarded the same way');
+  assert.equal(asked.length, 2);
+  // a delete that cannot be cancelled is not asked about (the answer could not be honoured)
+  assert.equal(del('deleteContentBackward', false), false);
+  assert.equal(asked.length, 2);
+  // cut and drag have their own guards; plain text and a file that was never saved are not asked about
+  await act(async () => void m.editor.commands.setTextSelection({ from: 1, to: after }));
+  assert.equal(del('deleteByCut'), false);
+  assert.equal(asked.length, 2);
+  await act(async () => void m.editor.commands.setTextSelection(2));
+  assert.equal(del(), false, 'plain text goes through');
+  assert.equal(asked.length, 2);
+  // saying Yes lets it through; the Backspace key and the delete event that follows it ask only once
+  answer = true;
+  asked.length = 0;
+  await act(async () => void m.editor.commands.setTextSelection(after));
+  assert.equal(del(), false, 'saying Yes lets the delete through');
+  assert.deepEqual(asked, ['a.png']);
+  asked.length = 0;
+  const key = new win.KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true });
+  m.editor.view.someProp('handleKeyDown', (f) => f(m.editor.view, key));
+  assert.equal(del(), false);
+  assert.deepEqual(asked, ['a.png'], 'one question for one key press');
+  await m.unmount();
+});
+
 test('a saved voice note, video or file asks before Backspace, Delete, cut or typing removes it, like a picture; never-saved ones, ones in a running Save and ones being transcribed do not ask here', async () => {
   const asked: string[] = [];
   let answer = false;

@@ -6,6 +6,7 @@
 import { ensureLineHeight } from './line-height';
 import { parseCapStyle } from './markdown';
 import { isInline, mediaKind } from '../shared/media';
+import { pageOfPlayer } from '../shared/embed';
 
 export interface PrintInput {
   /** The note as HTML (from the editor). */
@@ -48,6 +49,14 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
+};
+
+const hostOfSrc = (src: string) => {
+  try {
+    return new URL(src).hostname.replace(/^www\./, '') || src;
+  } catch {
+    return src;
+  }
 };
 
 /** Builds the printable page inside `root`. Pictures become real <img>; other files are named, never embedded. */
@@ -101,6 +110,17 @@ export function buildPrintPage(root: HTMLElement, input: PrintInput): HTMLImageE
       const what = audio || kind === 'audio' ? 'recording' : kind === 'video' ? 'video' : isInline(file) ? 'document' : 'file';
       fig.replaceWith(el('p', 'pr-file', `${icon} ${caption || file} (${what}: ${file})`));
     }
+  });
+  // A video embed is a link on paper: a plain line (no figure indent) that opens the normal video page, not the bare player.
+  parsed.body.querySelectorAll<HTMLElement>('figure[data-embed]').forEach((fig) => {
+    const src = fig.getAttribute('data-src') ?? '';
+    if (!/^https:\/\//i.test(src)) return fig.remove();
+    const p = el('p', 'pr-embed');
+    const a = document.createElement('a');
+    a.href = pageOfPlayer(src);
+    a.textContent = `▶ ${fig.getAttribute('data-caption') || hostOfSrc(src)}`;
+    p.append(a);
+    fig.replaceWith(p);
   });
   // Pictures in a line of text: they stay in their line (side by side when they fit), each with its caption underneath.
   parsed.body.querySelectorAll<HTMLElement>('span[data-picture-file]').forEach((sp) => {

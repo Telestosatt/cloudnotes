@@ -2593,6 +2593,9 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                 onItalic={() => rt.current?.italic()}
                 onUnderline={() => rt.current?.underline()}
                 onStrike={() => rt.current?.strike()}
+                onCode={() => rt.current?.code()}
+                onCodeBlock={() => rt.current?.codeBlock()}
+                onQuote={() => rt.current?.quote()}
                 onHighlight={(sticky) => rt.current?.highlight(sticky)}
                 onHighlightColor={(c) => rt.current?.highlightColor(c)}
                 hlColor={rtState.hlColor}

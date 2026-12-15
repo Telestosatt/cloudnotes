@@ -99,7 +99,7 @@ export const Embed = Node.create<EmbedOptions>({
     return [
       'figure',
       { 'data-embed': '', 'data-src': src, 'data-height': String(node.attrs.height), 'data-width': String(node.attrs.width), 'data-caption': String(node.attrs.caption) },
-      ['a', { href: src }, `▶ ${String(node.attrs.caption) || hostOf(src) || src}`],
+      ['a', { href: /^https:\/\//i.test(src) ? pageOfPlayer(src) : src }, `▶ ${String(node.attrs.caption) || hostOf(src) || src}`],
     ];
   },
 

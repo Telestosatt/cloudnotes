@@ -171,7 +171,7 @@
   font-size: 0.78rem;
 }
 .tb-narrow {
-  max-width: 5.5rem;
+  max-width: 8rem; /* room for the word and the arrow in a wider phone font; the box still takes its natural width */
 }
 
 .bar-btn.on {

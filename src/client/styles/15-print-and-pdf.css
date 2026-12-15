@@ -59,6 +59,8 @@
   #print-root .pr-pic.pr-sized img { width: 100%; max-height: none; }
   #print-root .pr-pic .pr-pic-cap { display: block; font: italic 9pt system-ui, sans-serif; color: #555; margin-top: 3pt; }
   #print-root figure.pr-img figcaption { font: italic 9pt system-ui, sans-serif; color: #555; margin-top: 3pt; }
+  #print-root .pr-embed { margin: 0.6em 0; }
+  #print-root .pr-embed a { color: #1a4fd6; text-decoration: underline; }
   #print-root .pr-file { font: 10pt system-ui, sans-serif; color: #333; border: 1px solid #ccc; border-radius: 4pt; padding: 4pt 8pt; break-inside: avoid; }
 }
 

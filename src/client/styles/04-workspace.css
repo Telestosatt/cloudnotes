@@ -663,7 +663,7 @@ body {
 .ProseMirror [data-fs='24'], #print-root [data-fs='24'] { font-size: 24px; }
 .ProseMirror [data-fs='28'], #print-root [data-fs='28'] { font-size: 28px; }
 .ProseMirror [data-fs='32'], #print-root [data-fs='32'] { font-size: 32px; }
-.tb-narrow { max-width: 5.5rem; }
+.tb-narrow { max-width: 8rem; }
 .tb-lh-input { width: 4.2rem; padding: 0.2rem 0.3rem; }
 .statusbar {
   height: 32px;

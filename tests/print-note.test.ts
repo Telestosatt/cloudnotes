@@ -31,3 +31,22 @@ test('italic alone, and a caption with no style of its own', () => {
   assert.equal(plain.fontStyle, '');
   assert.equal(plain.textAlign, 'left');
 });
+
+test('a video embed is a plain line with a link to the normal video page (not the bare player, not a figure)', () => {
+  const root = document.createElement('div');
+  const embed = (src: string, cap: string) => `<figure data-embed="" data-src="${src}" data-height="600" data-width="full" data-caption="${cap}"><a href="${src}">▶ ${cap}</a></figure>`;
+  buildPrintPage(root, input(`<p>before</p>${embed('https://www.youtube.com/embed/kWLt9hJJmlM', 'A test youtube video')}${embed('http://evil.example/x', 'bad')}<p>after</p>`));
+  assert.equal(root.querySelectorAll('figure[data-embed]').length, 0, 'no figure is left (the browser would indent it)');
+  const links = root.querySelectorAll<HTMLAnchorElement>('p.pr-embed a');
+  assert.equal(links.length, 1, 'the non-https one is dropped');
+  assert.equal(links[0]!.getAttribute('href'), 'https://www.youtube.com/watch?v=kWLt9hJJmlM');
+  assert.equal(links[0]!.textContent, '▶ A test youtube video');
+});
+
+test('a video embed with no caption shows the site name', () => {
+  const root = document.createElement('div');
+  buildPrintPage(root, input('<figure data-embed="" data-src="https://player.vimeo.com/video/123456?h=abcdef" data-caption=""><a href="x">▶</a></figure>'));
+  const a = root.querySelector<HTMLAnchorElement>('p.pr-embed a')!;
+  assert.equal(a.getAttribute('href'), 'https://vimeo.com/123456/abcdef');
+  assert.equal(a.textContent, '▶ player.vimeo.com');
+});

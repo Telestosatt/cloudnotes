@@ -1351,6 +1351,27 @@ ok('trash view');
   await p5.waitForSelector('.rt-embed.rt-find-node');
   await p5.keyboard.press('Escape');
   assert.ok(!md2.includes('script'), 'nothing of the script is saved');
+  // PDF: an embed is one plain line in line with the text, and its link opens the normal video page (the bare player says Error 153)
+  await p5.evaluate(() => {
+    const st = window.setTimeout.bind(window);
+    window.print = () => {
+      (window as unknown as { setTimeout: unknown }).setTimeout = (f: () => void, t?: number, ...a: unknown[]) => (t === 1000 ? 0 : st(f, t, ...a));
+    };
+  });
+  await p5.click('button[aria-label="Export as PDF"]');
+  await p5.waitForSelector('.pdf-dialog');
+  await p5.click('.pdf-dialog .btn-accent');
+  await p5.waitForSelector('#print-root .pr-embed a', { state: 'attached' });
+  const pe = await p5.evaluate(() => {
+    const root = document.querySelector('#print-root')!;
+    const left = (e: Element) => Math.round(e.getBoundingClientRect().left);
+    const a = Array.from(root.querySelectorAll<HTMLAnchorElement>('.pr-embed a'));
+    return { hrefs: a.map((x) => x.href), figures: root.querySelectorAll('figure[data-embed]').length, aLeft: left(a[0]!), pLeft: left(root.querySelector('.pr-body p')!), margin: getComputedStyle(a[0]!.parentElement!).marginLeft };
+  });
+  assert.equal(pe.figures, 0);
+  assert.ok(pe.hrefs.some((h) => h === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'), `YouTube link is the video page: ${pe.hrefs}`);
+  assert.ok(pe.hrefs.every((h) => !/youtube\.com\/embed\//.test(h)), 'no bare player address');
+  assert.equal(pe.aLeft, pe.pLeft, `the embed line starts where the text starts (${JSON.stringify(pe)})`);
   await p5.close();
   fake.settings = saved;
   ok('embeds: allowed sites play in the note, others say "not whitelisted", a newly allowed one asks for a reload; sizes are saved');
@@ -4402,6 +4423,66 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
   await run('daylight', 390, 800);
   await aiBrowser.close();
   ok('Tidy up / Summarize: menu, preview card, Replace / Insert below / Undo, whole-note question, error, Transcript header buttons, Display mode - 3 themes, desktop and phone');
+}
+
+// The insert buttons (lists, Table, Callout, Code block, Quote, Section) are in two groups, so on a 360 px phone every one of them is on the screen
+{
+  const fitId = fake.seed('Toolbar fit demo', 'Alpha beta gamma delta.');
+  void fitId;
+  const fitBrowser = await chromium.launch();
+  const look = async (theme: string, width: number, touch: boolean) => {
+    const ctx = await fitBrowser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: 1, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
+    const pg = await ctx.newPage();
+    pg.on('pageerror', (e) => errors.push(String(e)));
+    await pg.addInitScript((t) => { try { localStorage.setItem('cn-theme', t); localStorage.setItem('cn-tour', '1'); localStorage.setItem('cn-no-sw', '1'); } catch { /* ignore */ } }, theme);
+    await pg.route('**/api/**', async (route) => {
+      const r = route.request();
+      const res = await fake.fetch(r.url(), { method: r.method(), body: r.postData() ?? undefined });
+      await route.fulfill({ status: res.status, contentType: res.headers.get('Content-Type') ?? 'application/json', body: Buffer.from(await res.arrayBuffer()) });
+    });
+    await pg.goto(`http://localhost:${port}/`);
+    await pg.waitForSelector('.tree-name');
+    await pg.locator('button.card-note', { hasText: 'Toolbar fit demo' }).first().click();
+    await pg.waitForSelector('.ProseMirror');
+    if ((await pg.locator('.mode-btn').getAttribute('data-mode')) !== 'edit') await pg.keyboard.press('Control+Shift+L');
+    await pg.waitForSelector('.ProseMirror[contenteditable="true"]');
+    if (touch && !(await pg.locator('.ribbon [aria-label="Quote"]').first().isVisible())) await pg.getByTestId('fmt-toggle').click();
+    await pg.waitForSelector('.ribbon [aria-label="Quote"]', { state: 'visible' });
+    await pg.waitForTimeout(300);
+    const r = await pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const names = ['Bulleted list', 'Numbered list', 'Checklist', 'Table', 'Callout', 'Code block', 'Quote'];
+      const out: Record<string, { right: number; group: number }> = {};
+      const groups = [...document.querySelectorAll('.ribbon .tb-group')];
+      for (const n of names) {
+        const b = document.querySelector(`.ribbon [aria-label="${n}"]`)!;
+        out[n] = { right: Math.round(b.getBoundingClientRect().right), group: groups.indexOf(b.closest('.tb-group')!) };
+      }
+      return { vw, out };
+    });
+    for (const [n, v] of Object.entries(r.out)) assert.ok(v.right <= r.vw, `${theme} ${width}px: ${n} is on the screen (right edge ${v.right} of ${r.vw})`);
+    assert.notEqual(r.out['Table'].group, r.out['Callout'].group, `${theme} ${width}px: Table and Callout are in different groups`);
+    assert.equal(r.out['Callout'].group, r.out['Quote'].group);
+    assert.equal(r.out['Checklist'].group, r.out['Table'].group);
+    // the Spacing and Size drop-downs are as wide as their own words need (a width cap used to cut "Spacing" to "Spacin")
+    const caps = await pg.evaluate(() =>
+      ['Line spacing', 'Font size'].map((label) => {
+        const sel = document.querySelector(`.ribbon [aria-label="${label}"]`) as HTMLSelectElement;
+        const capped = sel.getBoundingClientRect().width;
+        sel.style.maxWidth = 'none';
+        const natural = sel.getBoundingClientRect().width;
+        sel.style.maxWidth = '';
+        return { label, capped, natural };
+      }),
+    );
+    for (const c of caps) assert.ok(c.capped >= c.natural - 1, `${theme} ${width}px: the ${c.label} drop-down is not cut short (${c.capped}px of ${c.natural}px)`);
+    await ctx.close();
+  };
+  await look('obsidian', 360, true);
+  await look('daylight', 390, true);
+  await look('midnight', 1200, false);
+  await fitBrowser.close();
+  ok('toolbar: the insert buttons are in two groups and all fit a 360 px phone');
 }
 
 // mobile width

@@ -211,6 +211,50 @@ test('formatting marks the note modified; Move, Trash and Lock are blocked until
   await stop();
 });
 
+test('toolbar Inline code and Code block buttons: toggle, show active, and save as Markdown', async () => {
+  await start((f) => f.seed('Code A', 'hello world'));
+  await openCard('Code A');
+  const inline = () => q<HTMLButtonElement>('.ribbon [aria-label="Inline code"]')!;
+  const block = () => q<HTMLButtonElement>('.ribbon [aria-label="Code block"]')!;
+  assert.ok(inline() && block(), 'both buttons are in the toolbar');
+  assert.equal(inline().classList.contains('on'), false);
+  await act(async () => void ed().commands.setTextSelection({ from: 1, to: 6 }));
+  await click(inline());
+  assert.equal(ed().isActive('code'), true, 'selected words became inline code');
+  assert.equal(inline().classList.contains('on'), true, 'the button shows it is on');
+  assert.equal(pill(), 'Draft modified');
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => pill() === '✓ Saved', 'save to finish');
+  assert.equal([...fake.notes.values()][0].body, '`hello` world', 'saved as Markdown backticks');
+  await click(inline());
+  assert.equal(ed().isActive('code'), false, 'second press turns it off');
+  await act(async () => void ed().commands.setTextSelection(8));
+  await click(block());
+  assert.equal(ed().isActive('codeBlock'), true, 'the paragraph became a code block');
+  assert.equal(block().classList.contains('on'), true, 'the Code block button shows it is on');
+  await click(block());
+  assert.equal(ed().isActive('codeBlock'), false, 'second press turns the block back into text');
+  await stop();
+});
+
+test('toolbar Quote button: toggles a quote, shows active, saves as Markdown, and is off while reading', async () => {
+  await start((f) => f.seed('Quote A', 'hello world'));
+  await openCard('Quote A');
+  const quote = () => q<HTMLButtonElement>('.ribbon [aria-label="Quote"]')!;
+  assert.ok(quote(), 'the button is in the toolbar');
+  assert.equal(quote().classList.contains('on'), false);
+  await act(async () => void ed().commands.setTextSelection(3));
+  await click(quote());
+  assert.equal(ed().isActive('blockquote'), true, 'the paragraph became a quote');
+  assert.equal(quote().classList.contains('on'), true, 'the button shows it is on');
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => pill() === '✓ Saved', 'save to finish');
+  assert.equal([...fake.notes.values()][0].body, '> hello world', 'saved as a Markdown quote');
+  await click(quote());
+  assert.equal(ed().isActive('blockquote'), false, 'second press turns the quote back into text');
+  await stop();
+});
+
 test('Ctrl+S saves rich formatting as Markdown; reopening shows it again and it is clean', async () => {
   await start((f) => f.seed('Note A', 'hello world'));
   await openCard('Note A');
@@ -377,6 +421,9 @@ test('every saved note opens locked; unlocking is per session and writes nothing
   assert.equal(q<HTMLInputElement>('input.note-title')!.readOnly, true);
   assert.equal(barBtn('Trash')!.disabled, true);
   assert.equal(q<HTMLButtonElement>('.ribbon [aria-label="Bold"]')!.disabled, true);
+  assert.equal(q<HTMLButtonElement>('.ribbon [aria-label="Inline code"]')!.disabled, true, 'Inline code is off while reading');
+  assert.equal(q<HTMLButtonElement>('.ribbon [aria-label="Code block"]')!.disabled, true, 'Code block is off while reading');
+  assert.equal(q<HTMLButtonElement>('.ribbon [aria-label="Quote"]')!.disabled, true, 'Quote is off while reading');
   assert.equal(pill(), '✓ Saved');
   // typing is ignored while reading
   await act(async () => void ed().commands.selectAll());

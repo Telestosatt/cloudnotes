@@ -12,6 +12,12 @@ export interface FormatState {
   underline: boolean;
   strike: boolean;
   mark: boolean;
+  /** The caret is in inline code (`like this`). */
+  code: boolean;
+  /** The caret is in a code block. */
+  codeBlock: boolean;
+  /** The caret is in a quote. */
+  quote: boolean;
   bullet: boolean;
   ordered: boolean;
   family: FontKey | 'sans';
@@ -27,6 +33,9 @@ export const DEFAULT_FORMAT: FormatState = {
   underline: false,
   strike: false,
   mark: false,
+  code: false,
+  codeBlock: false,
+  quote: false,
   bullet: false,
   ordered: false,
   family: 'sans',

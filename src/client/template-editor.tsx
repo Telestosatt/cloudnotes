@@ -48,6 +48,9 @@ export function TemplateBodyEditor({ initial, onChange }: { initial: string; onC
         onItalic={() => h()?.italic()}
         onUnderline={() => h()?.underline()}
         onStrike={() => h()?.strike()}
+        onCode={() => h()?.code()}
+        onCodeBlock={() => h()?.codeBlock()}
+        onQuote={() => h()?.quote()}
         onHighlight={(sticky) => h()?.highlight(sticky)}
         onHighlightColor={(c) => h()?.highlightColor(c)}
         hlColor={st.hlColor}
