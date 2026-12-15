@@ -227,7 +227,7 @@ A visual (TipTap / ProseMirror) editor that reads and writes Markdown. You never
 - Over selected text, while you work in the note: format, link (keeping bold), clear formatting but keep the link, bookmark the selection. **Offered once per selection**; anything else you use dismisses it; a new selection or the bar itself keeps it. It stays steady while a checklist box is ticked or the layout shifts.
 
 ### Embeds
-- A **video player embedded in the note** (YouTube by default). Only sites on your allowed list play; others say "not whitelisted". Adding a site in Settings → Embedded makes the page's security rules include it (a reload is asked for). Width and height are chosen per embed and saved; captions of your own. "Open in new tab" on a video embed opens the normal video page (YouTube refuses the bare player with *Error 153*). In a **PDF** (and in copied HTML) an embed is one plain line, "▶ caption", in line with the text, and its link opens that same normal video page.
+- A **video player embedded in the note** (YouTube by default). Only sites on your allowed list play; others say "not whitelisted". Adding a site in Settings → Embedded makes the page's security rules include it (a reload is asked for). Width and height are chosen per embed and saved; captions of your own. "Open in new tab" on a video embed opens the normal video page (YouTube refuses the bare player with *Error 153*). In a **PDF** an embed is one plain line, "▶ caption", in line with the text, and its link opens that same normal video page.
 
 ### Status bar
 The thin bar at the bottom of the editor shows details about the open note in three places.
