@@ -372,6 +372,10 @@
   right: auto;
   left: 0;
 }
+@media (min-width: 681px) {
+  .ai-pop.end { left: auto; right: 0; }
+  .ai-pop.up { top: auto; bottom: calc(100% + 6px); }
+}
 .ai-item {
   display: flex;
   flex-direction: column;

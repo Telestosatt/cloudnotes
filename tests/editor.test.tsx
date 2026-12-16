@@ -1508,6 +1508,88 @@ test('a saved voice note, video or file asks before Backspace, Delete, cut or ty
   await m.unmount();
 });
 
+test('Backspace at the start of a line of text right under a saved video, voice note or file (and Delete at the end of the line above) only selects it; the next press asks', async () => {
+  const asked: string[] = [];
+  let answer = false;
+  const md = `Above\n\n![clip](media/clip.mp4)\n\nBelow\n\n![](media/voice-20261207-101500-ab12.weba)\n\nAfter voice\n\n![doc](media/doc.pdf)\n\nAfter doc\n\n![fresh](media/fresh.mp4)\n\nAfter fresh\n\n![clip2](media/clip2.mp4)\n\n\n\nend\n`;
+  mediaStore.add('fresh.mp4', new Blob(['x']));
+  const m = await mount(md, { confirmRemove: (file) => (asked.push(file), answer) });
+  const nodes = () => {
+    const out: { file: string; pos: number; size: number }[] = [];
+    m.editor.state.doc.descendants((n, pos) => {
+      if (n.attrs.file) out.push({ file: String(n.attrs.file), pos, size: n.nodeSize });
+    });
+    return out;
+  };
+  const at = (file: string) => nodes().find((n) => n.file === file)!;
+  const key = (name: string) => {
+    const e = new win.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    m.editor.view.someProp('handleKeyDown', (f) => f(m.editor.view, e));
+    return e.defaultPrevented;
+  };
+  const del = (type: string) => {
+    const e = new win.InputEvent('beforeinput', { inputType: type, bubbles: true, cancelable: true });
+    m.editor.view.dom.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+  const selectedFile = () => {
+    const s = m.editor.state.selection as { node?: { attrs: { file?: string } } };
+    return s.node?.attrs?.file ?? null;
+  };
+  const caret = async (pos: number) => act(async () => void m.editor.commands.setTextSelection(pos));
+  // caret at the start of "Below", the line under the video: the key selects the video and asks nothing yet
+  const clip = at('clip.mp4');
+  await caret(clip.pos + clip.size + 1);
+  assert.equal(key('Backspace'), true, 'the key is taken over (nothing is deleted)');
+  assert.equal(selectedFile(), 'clip.mp4', 'the video is selected');
+  assert.deepEqual(asked, [], 'no question yet');
+  assert.ok(at('clip.mp4'), 'still there');
+  // the next press asks, and No keeps it
+  assert.equal(key('Backspace'), true);
+  assert.deepEqual(asked, ['clip.mp4']);
+  assert.ok(at('clip.mp4'), 'No keeps it');
+  // a phone keyboard: the delete event does the same
+  asked.length = 0;
+  await caret(at('clip.mp4').pos + at('clip.mp4').size + 1);
+  assert.equal(del('deleteContentBackward'), true);
+  assert.equal(selectedFile(), 'clip.mp4');
+  assert.deepEqual(asked, []);
+  assert.equal(del('deleteContentBackward'), true, 'the second delete event asks, and No stops it');
+  assert.deepEqual(asked, ['clip.mp4']);
+  // Delete at the end of the line above the video
+  asked.length = 0;
+  await caret(at('clip.mp4').pos - 1);
+  assert.equal(key('Delete'), true);
+  assert.equal(selectedFile(), 'clip.mp4');
+  assert.deepEqual(asked, []);
+  assert.equal(key('Delete'), true);
+  assert.deepEqual(asked, ['clip.mp4']);
+  // the same for a voice note and a file
+  for (const f of ['voice-20261207-101500-ab12.weba', 'doc.pdf']) {
+    asked.length = 0;
+    await caret(at(f).pos + at(f).size + 1);
+    assert.equal(key('Backspace'), true, f);
+    assert.equal(selectedFile(), f);
+    assert.deepEqual(asked, [], f);
+  }
+  // a file that was never saved goes the old way: no question, nothing taken over
+  asked.length = 0;
+  await caret(at('fresh.mp4').pos + at('fresh.mp4').size + 1);
+  assert.equal(key('Backspace'), false, 'a never-saved file is not held back');
+  // an empty line next to a saved video is left to the editor (it only removes the empty line)
+  await act(async () => void m.editor.commands.insertContentAt(at('clip2.mp4').pos + at('clip2.mp4').size, { type: 'paragraph' }));
+  await caret(at('clip2.mp4').pos + at('clip2.mp4').size + 1);
+  assert.equal(m.editor.state.selection.$from.parent.content.size, 0, 'the caret is in an empty line');
+  assert.equal(key('Backspace'), false, 'an empty line is not taken over');
+  // saying Yes to the second press removes it
+  answer = true;
+  await caret(at('clip.mp4').pos + at('clip.mp4').size + 1);
+  assert.equal(key('Backspace'), true);
+  assert.equal(key('Backspace'), false, 'Yes lets the key through');
+  assert.equal(nodes().some((n) => n.file === 'clip.mp4'), false, 'removed after Yes');
+  await m.unmount();
+});
+
 // ---- Voice typing: where the spoken words go ----
 import { spaceAround, voiceSpot } from '../src/client/voice-mark';
 

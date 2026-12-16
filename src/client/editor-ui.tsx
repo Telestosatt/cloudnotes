@@ -398,6 +398,26 @@ export function EditorToolbar(p: ToolbarProps) {
   // ---- Tidy up / Summarize menu: closes on an outside click or Escape ----
   const [aiOpen, setAiOpen] = useState(false);
   const aiWrapRef = useRef<HTMLDivElement>(null);
+  // The menu opens under the button, from its left edge. Near the right edge of the window it opens from the button's right edge instead,
+  // and near the bottom it opens upward, so none of it is cut off (a phone shows it as a sheet along the bottom, see the CSS).
+  useLayoutEffect(() => {
+    if (!aiOpen) return;
+    const fit = () => {
+      const el = aiWrapRef.current?.querySelector<HTMLElement>('.ai-pop');
+      const anchor = aiWrapRef.current?.getBoundingClientRect();
+      if (!el || !anchor) return;
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const end = anchor.left + w > window.innerWidth - 8 && anchor.right - w >= 8;
+      const below = window.innerHeight - anchor.bottom - 12;
+      const above = anchor.top - 12;
+      el.classList.toggle('end', end);
+      el.classList.toggle('up', below < h && above > below);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [aiOpen]);
   useEffect(() => {
     if (!aiOpen) return;
     const onDown = (e: MouseEvent) => {
@@ -525,7 +545,7 @@ export function EditorToolbar(p: ToolbarProps) {
             </option>
           ))}
           {p.format.size > 0 && !(FONT_SIZES as readonly number[]).includes(p.format.size) && <option value={String(p.format.size)}>{p.format.size}px</option>}
-          <option value="custom">Custom…</option>
+          <option value="custom">Custom</option>
         </select>
         {customFs !== null && (
           <input
@@ -586,7 +606,7 @@ export function EditorToolbar(p: ToolbarProps) {
             </option>
           ))}
           {p.format.lineHeight > 0 && !LINE_SPACINGS.includes(p.format.lineHeight) && <option value={String(p.format.lineHeight)}>{p.format.lineHeight}</option>}
-          <option value="custom">Custom…</option>
+          <option value="custom">Custom</option>
         </select>
         {customLh !== null && (
           <input
@@ -752,24 +772,27 @@ export function EditorToolbar(p: ToolbarProps) {
         >
           {rec === 'recording' ? `● ${recTime}` : rec === 'paused' ? `⏸ ${recTime}` : rec === 'review' ? '🎤 Review' : '🎤 Record'}
         </TbButton>
-        {p.voiceTypePhase !== undefined && (
-        <TbButton
-          label={vtPhase === 'listening' || vtPhase === 'paused' ? 'Voice typing: listening' : vtPhase === 'idle' ? 'Voice typing' : 'Voice typing: working'}
-          title={
-            vtPhase === 'idle'
-              ? why('Voice typing: speak and the words are typed where your cursor is')
-              : vtPhase === 'listening' || vtPhase === 'paused'
-                ? 'Stop listening and turn what you said into text'
-                : 'Voice typing is working (use Cancel in the bar to stop it)'
-          }
-          disabled={(off && vtPhase === 'idle') || vtPhase === 'starting' || vtPhase === 'working' || vtPhase === 'error' || rec !== 'idle'}
-          active={vtPhase !== 'idle'}
-          className={`tb-vt ${vtPhase === 'listening' ? 'tb-rec' : ''}`}
-          onClick={() => p.onVoiceType?.()}
-        >
-          <VoiceTypeIcon /> {vtPhase === 'listening' || vtPhase === 'paused' ? 'Done' : 'Voice typing'}
-        </TbButton>
-        )}
+        <div className="bm-wrap" ref={embedWrapRef}>
+          <TbButton label="Embed" title={why('Embed a player: a YouTube video, your cloud’s video page … (paste its link or embed code)')} disabled={off} active={embedOpen} onClick={() => setEmbedOpen((o) => !o)}>
+            ▶ Embed
+          </TbButton>
+          {embedOpen && (
+            <div className="bm-pop embed-pop" role="dialog" aria-label="Embed a player">
+              <strong className="bm-pop-head">Embed a player</strong>
+              <EmbedPicker
+                onAdd={(src, height, caption, width) => {
+                  p.onEmbed(src, height, caption, width);
+                  setEmbedOpen(false);
+                }}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      )}
+
+      {!p.simple && (p.onRewrite || p.voiceTypePhase !== undefined) && (
+      <div className="tb-group" role="group" aria-label="AI tools">
         {p.onRewrite && (
           <div className="bm-wrap" ref={aiWrapRef} onMouseDownCapture={() => !aiOpen && p.onRewritePrepare?.()}>
             <TbButton
@@ -807,22 +830,24 @@ export function EditorToolbar(p: ToolbarProps) {
             )}
           </div>
         )}
-        <div className="bm-wrap" ref={embedWrapRef}>
-          <TbButton label="Embed" title={why('Embed a player: a YouTube video, your cloud’s video page … (paste its link or embed code)')} disabled={off} active={embedOpen} onClick={() => setEmbedOpen((o) => !o)}>
-            ▶ Embed
-          </TbButton>
-          {embedOpen && (
-            <div className="bm-pop embed-pop" role="dialog" aria-label="Embed a player">
-              <strong className="bm-pop-head">Embed a player</strong>
-              <EmbedPicker
-                onAdd={(src, height, caption, width) => {
-                  p.onEmbed(src, height, caption, width);
-                  setEmbedOpen(false);
-                }}
-              />
-            </div>
-          )}
-        </div>
+        {p.voiceTypePhase !== undefined && (
+        <TbButton
+          label={vtPhase === 'listening' || vtPhase === 'paused' ? 'Voice typing: listening' : vtPhase === 'idle' ? 'Voice typing' : 'Voice typing: working'}
+          title={
+            vtPhase === 'idle'
+              ? why('Voice typing: speak and the words are typed where your cursor is')
+              : vtPhase === 'listening' || vtPhase === 'paused'
+                ? 'Stop listening and turn what you said into text'
+                : 'Voice typing is working (use Cancel in the bar to stop it)'
+          }
+          disabled={(off && vtPhase === 'idle') || vtPhase === 'starting' || vtPhase === 'working' || vtPhase === 'error' || rec !== 'idle'}
+          active={vtPhase !== 'idle'}
+          className={`tb-vt ${vtPhase === 'listening' ? 'tb-rec' : ''}`}
+          onClick={() => p.onVoiceType?.()}
+        >
+          <VoiceTypeIcon /> {vtPhase === 'listening' || vtPhase === 'paused' ? 'Done' : 'Voice typing'}
+        </TbButton>
+        )}
       </div>
       )}
 

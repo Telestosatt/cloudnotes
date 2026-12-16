@@ -2431,6 +2431,7 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
     await pg.waitForTimeout(150);
     const o = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, modal: document.querySelector('.settings-modal')!.scrollWidth, mw: document.querySelector('.settings-modal')!.clientWidth }));
     assert.ok(o.sw <= o.iw + 1 && o.modal <= o.mw + 1, `${theme}: the AI Tools tab fits the phone (${JSON.stringify(o)})`);
+    assert.equal(await pg.evaluate(() => getComputedStyle(document.querySelector('#set-aimodel')!).textOverflow), 'ellipsis', `${theme}: a model name too long for the phone ends in … (it does not run under the arrow)`);
     await pg.screenshot({ path: `${shots}/ai-8-settings-${theme}-phone.png` });
     await pg.close();
   }
@@ -3440,7 +3441,7 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     await gs.getByLabel('Bigger than').selectOption('10');
     await pg.waitForFunction(() => document.querySelectorAll('.gs-item').length === 1);
     assert.match((await gs.textContent()) ?? '', /1 note found with these filters/);
-    // Custom…: a number and KB / MB; 10240 KB is the same size as 10 MB, so the same note is found
+    // Custom: a number and KB / MB; 10240 KB is the same size as 10 MB, so the same note is found
     await gs.getByLabel('Bigger than', { exact: true }).selectOption('custom');
     await gs.getByLabel('Bigger than (size)').fill('10240');
     await gs.getByLabel('Bigger than (unit)').selectOption('KB');
@@ -3453,7 +3454,7 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     await gs.getByLabel('Bigger than', { exact: true }).selectOption('10');
     await pg.waitForFunction(() => document.querySelectorAll('.gs-item').length === 1);
     await pg.screenshot({ path: `${shots}/m10a-global-filters-${theme}.png`, clip: { x: 200, y: 0, width: 800, height: 520 } });
-    // Changed, Custom…: a number and days / weeks / months / years (the fake notes are dated Jan 1 2026)
+    // Changed, Custom: a number and days / weeks / months / years (the fake notes are dated Jan 1 2026)
     await gs.getByLabel('Changed in the last', { exact: true }).selectOption('custom');
     await gs.getByLabel('Changed in the last (number)').fill('3');
     await gs.getByLabel('Changed in the last (unit)').selectOption('days');
@@ -4308,6 +4309,18 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     const mb = await menu.boundingBox();
     assert.ok(mb && mb.x >= -1 && mb.x + mb.width <= width + 1, `${tag}: the menu fits the screen (${JSON.stringify(mb)})`);
     await pg.screenshot({ path: `${shots}/ai-1-menu-${tag}.png` });
+    if (width > 680) {
+      // wherever the button lands in the toolbar, the whole menu stays inside the window (it opens from the right edge or upward when it has to)
+      const h0 = pg.viewportSize()!.height;
+      for (const [w2, h2] of [[1024, 700], [1100, 800], [1280, 720], [1440, 900]]) {
+        await pg.setViewportSize({ width: w2, height: h2 });
+        await pg.waitForTimeout(350);
+        const r = await menu.boundingBox();
+        assert.ok(r && r.x >= -1 && r.y >= -1 && r.x + r.width <= w2 + 1 && r.y + r.height <= h2 + 1, `${tag}: the Tidy up menu is inside a ${w2}x${h2} window (${JSON.stringify(r)})`);
+      }
+      await pg.setViewportSize({ width, height: h0 });
+      await pg.waitForTimeout(250);
+    }
 
     // 2) Tidy up: a preview, the note unchanged, the text tinted
     await menu.getByTestId('ai-tidy').click();
@@ -4464,6 +4477,22 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     assert.notEqual(r.out['Table'].group, r.out['Callout'].group, `${theme} ${width}px: Table and Callout are in different groups`);
     assert.equal(r.out['Callout'].group, r.out['Quote'].group);
     assert.equal(r.out['Checklist'].group, r.out['Table'].group);
+    // Attach, Record and Embed are one group and Tidy up / Voice typing the next; every button is on the screen
+    const media = await pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const groups = [...document.querySelectorAll('.ribbon .tb-group')];
+      const get = (label: string) => {
+        const b = document.querySelector(`.ribbon [aria-label="${label}"]`);
+        return b ? { right: Math.round(b.getBoundingClientRect().right), group: groups.indexOf(b.closest('.tb-group')!) } : null;
+      };
+      return { vw, attach: get('Attach files'), record: get('Record voice'), embed: get('Embed'), tidy: get('Tidy up or summarize'), voice: get('Voice typing') };
+    });
+    assert.ok(media.attach && media.record && media.embed, `${theme} ${width}px: Attach, Record and Embed exist`);
+    for (const [n, v] of Object.entries({ Attach: media.attach, Record: media.record, Embed: media.embed, Tidy: media.tidy, Voice: media.voice })) if (v) assert.ok(v.right <= media.vw, `${theme} ${width}px: ${n} is on the screen (right edge ${v.right} of ${media.vw})`);
+    assert.equal(media.attach!.group, media.record!.group, `${theme} ${width}px: Attach and Record share a group`);
+    assert.equal(media.attach!.group, media.embed!.group, `${theme} ${width}px: Embed is in the Attach group`);
+    if (media.tidy) assert.notEqual(media.tidy.group, media.attach!.group, `${theme} ${width}px: Tidy up is in its own group`);
+    if (media.tidy && media.voice) assert.equal(media.tidy.group, media.voice.group, `${theme} ${width}px: Tidy up and Voice typing share a group`);
     // the Spacing and Size drop-downs are as wide as their own words need (a width cap used to cut "Spacing" to "Spacin")
     const caps = await pg.evaluate(() =>
       ['Line spacing', 'Font size'].map((label) => {
@@ -4476,13 +4505,31 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
       }),
     );
     for (const c of caps) assert.ok(c.capped >= c.natural - 1, `${theme} ${width}px: the ${c.label} drop-down is not cut short (${c.capped}px of ${c.natural}px)`);
+    // choosing Custom opens a number box beside the drop-down; the group (and the page) must still fit the screen
+    for (const label of ['Font size', 'Line spacing']) {
+      await pg.locator(`.ribbon [aria-label="${label}"]`).selectOption('custom');
+      await pg.waitForTimeout(300);
+      const box = await pg.evaluate((label) => {
+        const sel = document.querySelector(`.ribbon [aria-label="${label}"]`) as HTMLElement;
+        const grp = sel.closest('.tb-group') as HTMLElement;
+        const inp = grp.querySelector('input[type=number]') as HTMLElement;
+        const g = grp.getBoundingClientRect();
+        const i = inp.getBoundingClientRect();
+        return { vw: document.documentElement.clientWidth, gl: Math.round(g.left), gr: Math.round(g.right), ir: Math.round(i.right), il: Math.round(i.left), scrolled: (document.querySelector('.ws') as HTMLElement | null)?.scrollLeft ?? 0, option: (sel as HTMLSelectElement).selectedOptions[0].textContent };
+      }, label);
+      assert.equal(box.option, 'Custom', `${theme} ${width}px: the ${label} choice reads "Custom" (no dots)`);
+      assert.ok(box.gl >= 0 && box.gr <= box.vw && box.il >= 0 && box.ir <= box.vw, `${theme} ${width}px: ${label} with its custom box is on the screen (${JSON.stringify(box)})`);
+      assert.equal(box.scrolled, 0, `${theme} ${width}px: the page did not slide sideways`);
+      await pg.keyboard.press('Escape');
+      await pg.waitForTimeout(150);
+    }
     await ctx.close();
   };
   await look('obsidian', 360, true);
   await look('daylight', 390, true);
   await look('midnight', 1200, false);
   await fitBrowser.close();
-  ok('toolbar: the insert buttons are in two groups and all fit a 360 px phone');
+  ok('toolbar: the insert buttons are in two groups, Attach/Record/Embed and Tidy up/Voice typing are grouped, and all fit a 360 px phone');
 }
 
 // mobile width

@@ -3655,7 +3655,7 @@ test('Settings > Editor > Line spacing has Single (1.0) and it sets the editor l
   await stop();
 });
 
-test('Settings > Editor > Line spacing: Custom… takes any value from 0.5 to 5 and applies it', async () => {
+test('Settings > Editor > Line spacing: Custom takes any value from 0.5 to 5 and applies it', async () => {
   await start((f) => f.seed('Doc', 'hello'));
   await openEditorSettings();
   assert.equal(q('[aria-label="Custom line spacing value"]'), null);
@@ -3720,7 +3720,7 @@ test('Settings has one tab per topic and each tab holds only its own settings', 
   await stop();
 });
 
-test('toolbar font size has 8 and 10 and a Custom… box that takes any size from 6 to 96', async () => {
+test('toolbar font size has 8 and 10 and a Custom box that takes any size from 6 to 96', async () => {
   await start((f) => f.seed('Sized', 'one two'));
   await openCard('Sized');
   const sel = q<HTMLSelectElement>('.ribbon [aria-label="Font size"]')!;

@@ -244,7 +244,7 @@ function CacheLimitSetting() {
           }}
         >
           <option value={DEFAULT_SETTINGS.cacheMaxMb}>{DEFAULT_SETTINGS.cacheMaxMb} MB (default)</option>
-          <option value="custom">Custom size…</option>
+          <option value="custom">Custom size</option>
         </select>
         {custom && (
           <span className="mb-custom">
@@ -260,7 +260,7 @@ const bytesText = (n: number) => (n / (1024 * 1024) < 0.1 ? `${Math.max(1, Math.
 
 type DaysField = 'recentDays' | 'cacheOpenedDays' | 'cacheSavedDays';
 
-/** A "number of days" dropdown (1, 3, 7, 14, 30 or Custom…) for one setting. */
+/** A "number of days" dropdown (1, 3, 7, 14, 30 or Custom) for one setting. */
 function DaysSetting({ id, field, label, hint }: { id: string; field: DaysField; label: string; hint: string }) {
   const s = useSettings();
   const value = s[field];
@@ -292,7 +292,7 @@ function DaysSetting({ id, field, label, hint }: { id: string; field: DaysField;
               {n === DEFAULT_SETTINGS[field] ? ' (default)' : ''}
             </option>
           ))}
-          <option value="custom">Custom days…</option>
+          <option value="custom">Custom days</option>
         </select>
         {custom && (
           <span className="mb-custom">
@@ -354,7 +354,7 @@ export function ResumeAwaySetting() {
               {n === DEFAULT_SETTINGS.resumeAwayMinutes ? ' (default)' : ''}
             </option>
           ))}
-          <option value="custom">Custom…</option>
+          <option value="custom">Custom</option>
         </select>
         {custom && (
           <span className="mb-custom">

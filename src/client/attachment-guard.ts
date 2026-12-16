@@ -4,9 +4,12 @@
  * Two cases are left to other guards so nobody is asked twice: a file that a Save is uploading (the upload guard refuses it) and a voice note
  * that is being transcribed (the transcribe guard asks, saying the transcription would stop).
  * A phone keyboard often deletes without a Backspace key event, so the browser's own "about to delete" event (`beforeinput`) is checked too.
+ * A block attachment (voice note, video, file) is not deleted by the key from the line next to it: from the start of a line of text right under it (Backspace) or the end of one
+ * right above it (Delete) the key only selects it, and the next key press asks. An empty line next to it is just removed by the key and leaves the attachment alone.
  */
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state';
+import type { EditorState } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 
 export interface AttachmentGuardOptions {
@@ -74,12 +77,36 @@ export const AttachmentGuard = Extension.create<AttachmentGuardOptions>({
       if (!next || !KINDS.has(next.type.name) || !next.isInline) return null;
       return backward ? { from: sel.from - next.nodeSize, to: sel.from } : { from: sel.from, to: sel.from + next.nodeSize };
     };
+    /** A saved block attachment right next to the caret, which Backspace (backward) or Delete would otherwise remove without a question: where it is, or null. */
+    const blockBeside = (state: EditorState, backward: boolean): number | null => {
+      const sel = state.selection;
+      if (!sel.empty) return null;
+      const $from = sel.$from;
+      const line = $from.parent;
+      // an empty line is only removed by the key and the attachment stays; the caret has to be at the very start (Backspace) or end (Delete) of a line of text
+      if (!line.isTextblock || line.content.size === 0 || $from.parentOffset !== (backward ? 0 : line.content.size)) return null;
+      const $edge = state.doc.resolve(backward ? $from.before() : $from.after());
+      const n = backward ? $edge.nodeBefore : $edge.nodeAfter;
+      if (!n || !KINDS.has(n.type.name) || n.isInline) return null;
+      const file = String(n.attrs.file);
+      if (opts.skip(file) || opts.isPending(file)) return null; // never saved, in a running Save or being transcribed: handled as before
+      return backward ? $edge.pos - n.nodeSize : $edge.pos;
+    };
+    const selectBlock = (view: EditorView, pos: number) => view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)).scrollIntoView());
     return [
       new Plugin({
         key: new PluginKey('attachmentRemoveGuard'),
         props: {
           handleKeyDown(view, event) {
             if (event.key !== 'Backspace' && event.key !== 'Delete') return false;
+            if (opts.isEditable()) {
+              const at = blockBeside(view.state, event.key === 'Backspace');
+              if (at !== null) {
+                selectBlock(view, at);
+                event.preventDefault();
+                return true;
+              }
+            }
             const sel = view.state.selection;
             let from = sel.from;
             let to = sel.to;
@@ -104,6 +131,14 @@ export const AttachmentGuard = Extension.create<AttachmentGuardOptions>({
               const type = e.inputType ?? '';
               // cut is asked about by the cut event; a Yes just given to the key press stands for the delete that follows it
               if (!type.startsWith('delete') || type === 'deleteByCut' || type === 'deleteByDrag' || !e.cancelable) return false;
+              if (opts.isEditable() && e.cancelable && (type.endsWith('Backward') || type.endsWith('Forward'))) {
+                const at = blockBeside(view.state, type.endsWith('Backward'));
+                if (at !== null) {
+                  selectBlock(view, at);
+                  e.preventDefault();
+                  return true;
+                }
+              }
               const r = rangeOf(view, e);
               if (!r || (Date.now() < approved.until && r.from < approved.to && approved.from < r.to) || guard(view, r.from, r.to)) return false;
               e.preventDefault();

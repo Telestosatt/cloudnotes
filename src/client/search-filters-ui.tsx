@@ -30,7 +30,7 @@ export function FilterChips({
 }) {
   const set = <K extends keyof SearchFilters>(k: K, v: SearchFilters[K]) => onChange({ ...value, [k]: v });
   const chip = (on: boolean) => `sf-chip${on ? ' on' : ''}`;
-  // "Custom…" in Bigger than: a number and KB / MB. It stays open while it is being typed, even when the number is empty.
+  // "Custom" in Bigger than: a number and KB / MB. It stays open while it is being typed, even when the number is empty.
   const isPreset = BIGGER_CHOICES.some((c) => c.mb === value.biggerMb);
   const [custom, setCustom] = useState(!isPreset);
   const [size, setSize] = useState(() => sizeParts(value.biggerMb));
@@ -42,7 +42,7 @@ export function FilterChips({
       setCustom(false);
     }
   }, [value.biggerMb]); // eslint-disable-line react-hooks/exhaustive-deps
-  // "Custom…" in Changed: a number and Days / Weeks / Months / Years, the same way
+  // "Custom" in Changed: a number and Days / Weeks / Months / Years, the same way
   const isAgePreset = CHANGED_CHOICES.some((c) => c.days === value.changedDays);
   const [ageCustom, setAgeCustom] = useState(!isAgePreset);
   const [age, setAge] = useState(() => ageParts(value.changedDays));
@@ -106,7 +106,7 @@ export function FilterChips({
             {CHANGED_CHOICES.map((c) => (
               <option key={c.days} value={c.days}>{c.label}</option>
             ))}
-            <option value="custom">Custom…</option>
+            <option value="custom">Custom</option>
           </select>
         </label>
         {showAgeCustom && (
@@ -151,7 +151,7 @@ export function FilterChips({
             {BIGGER_CHOICES.map((c) => (
               <option key={c.mb} value={c.mb}>{c.label}</option>
             ))}
-            <option value="custom">Custom…</option>
+            <option value="custom">Custom</option>
           </select>
         </label>
         {showCustom && (

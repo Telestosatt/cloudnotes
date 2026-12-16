@@ -17,12 +17,16 @@
   align-items: center;
   gap: 0;
   flex: 0 0 auto;
+  flex-wrap: wrap; /* a group wider than the pane (the Size box beside a custom size, say) wraps inside its own box instead of running off the screen */
+  max-width: 100%;
+  row-gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-hairline);
   border-radius: 8px;
   background: var(--bg-surface);
 }
 .tb-group > * + * { position: relative; }
+html[data-toolbar='scroll'] .tb-group { flex-wrap: nowrap; max-width: none; }
 .tb-group > * + *::before {
   content: '';
   position: absolute;

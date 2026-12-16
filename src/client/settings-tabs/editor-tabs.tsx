@@ -88,7 +88,7 @@ export function EditorFilesTab() {
             <option value="compact">Compact (1.25)</option>
             <option value="normal">Normal (1.5)</option>
             <option value="relaxed">Relaxed (1.8)</option>
-            <option value="custom">Custom…</option>
+            <option value="custom">Custom</option>
           </select>
           {s.editorLeading === 'custom' && <LeadingCustomInput value={s.editorLeadingCustom} onChange={(n) => set('editorLeadingCustom', n)} />}
         </SettingRow>

@@ -63,7 +63,7 @@ function TrashDaysSetting() {
               {n === DEFAULT_SETTINGS.trashDays ? ' (default)' : ''}
             </option>
           ))}
-          <option value="custom">Custom…</option>
+          <option value="custom">Custom</option>
         </select>
         {custom && (
           <span className="mb-custom">
