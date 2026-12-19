@@ -453,10 +453,10 @@ All of this works the same on desktop, phone and PWA.
   - **Nothing is lost when the cloud is unreachable.** The note stays as it is (*You are offline*, *Cloud not reachable*).
   - Replacing a picture inside the app with another of the same file name counts as a change: saving moves the note's "last changed" time even when the text is identical.
 
-  The row shows the result (*Up to date · just now*, *Updated just now*) and goes back to *Checked …* after a few seconds.
+  The row shows the result and goes back to *Checked …* after a few seconds: *Up to date · just now* when nothing is new, *Updated just now* when the note itself is newer, and *Picture updated* (or *3 pictures updated*) when the note is the same but saved pictures were replaced outside the app and loaded again.
 
-![The Cloud copy row of the Note info panel in six situations](images/note-info-check-for-changes.png)
-*The Cloud copy row: normal, checking, a newer version loaded, already up to date, a newer version with text you typed (kept), and offline.*
+![The Cloud copy row of the Note info panel in seven situations](images/note-info-check-for-changes.png)
+*The Cloud copy row: normal, checking, a newer version loaded, already up to date, a picture replaced outside the app, a newer version with text you typed (kept), and offline.*
 
 - Each **card**: title (two lines max, **full title on hover**), ID, date, folder and a snippet (can be hidden; plain text with markup removed). **Density**: Comfortable / Compact. Cards **keep their height** and the list scrolls when there are many; a long unbroken word does not stretch the pane.
 - **Hover card** with details and a **Note info panel** (IDs, dates, sizes, path).

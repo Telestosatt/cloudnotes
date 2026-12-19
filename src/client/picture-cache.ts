@@ -153,7 +153,8 @@ export const pictureCache = {
    */
   async refreshChanged(noteId: string, folder: string, bundle?: string, version?: string): Promise<number> {
     const prefix = `${noteId}|`;
-    const keys = [...urls.keys()].filter((k) => k.startsWith(prefix));
+    // pictures saved in this session count too, not only those loaded back from the saved copies when a note was opened
+    const keys = [...new Set([...urls.keys(), ...versions.keys()])].filter((k) => k.startsWith(prefix));
     if (keys.length === 0) return 0;
     listings.delete(noteId);
     const listed = await listingFor(folder, noteId, bundle);

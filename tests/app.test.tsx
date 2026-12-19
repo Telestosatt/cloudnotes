@@ -2366,24 +2366,59 @@ test('Check always compares the saved pictures with the cloud\'s files: a pictur
     if (init?.cache === 'reload') asked.push(String(input));
     return fake.fetch(input, init);
   };
-  const check = async () => {
+  const rowText = () => q('[data-testid="note-info-cloud-text"]')?.textContent ?? '';
+  const check = async (done = /Checked just now|No change|Up to date/i) => {
     await click(q('[data-testid="note-info-check"]'));
-    await waitFor(() => /Checked just now|No change|Up to date/i.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'checked');
+    await waitFor(() => done.test(rowText()), 'checked');
     await settle(80);
+    return rowText();
   };
   try {
     await click(q('[data-testid="note-info-btn"]'));
-    await check();
+    assert.match(await check(), /Up to date · just now/, 'nothing changed: the row says so');
     assert.equal(asked.length, 0, 'nothing changed: nothing is downloaded again');
     // the file was replaced in the storage by hand: the note itself (and its saved time) is untouched
     fake.mediaModified.set('NT-1001/shot.png', '2026-02-02T00:00:00.000Z');
-    await check();
+    assert.equal(await check(/Picture updated/), 'Picture updated', 'the row says that a picture was updated, not "Updated just now"');
     assert.equal(asked.length, 1, 'the changed picture is downloaded again, bypassing the browser cache');
     await check();
     assert.equal(asked.length, 1, 'and only once');
   } finally {
     (globalThis as { fetch: unknown }).fetch = real;
   }
+  await stop();
+});
+
+test('Check says how many pictures were updated when only pictures changed, and "Updated just now" when the note itself is newer', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![one](media/one.png)\n\n![two](media/two.png)');
+    for (const n of ['one', 'two']) {
+      f.media.set(`NT-1001/${n}.png`, 70);
+      f.mediaModified.set(`NT-1001/${n}.png`, '2026-01-01T00:00:01.000Z');
+    }
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  for (const img of qa<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]')) await act(async () => void img.dispatchEvent(new win.Event('load', { bubbles: false })));
+  for (let i = 0; i < 40 && (await noteCache.stats()).images !== 2; i++) await settle(20);
+  assert.equal((await noteCache.stats()).images, 2, 'both pictures were saved');
+  // no preload here: a picture shown for the first time on this device is saved but not yet loaded back from the saved copies (a later open does that)
+  const rowText = () => q('[data-testid="note-info-cloud-text"]')?.textContent ?? '';
+  const check = async (done: RegExp) => {
+    await click(q('[data-testid="note-info-check"]'));
+    await waitFor(() => done.test(rowText()), 'checked');
+    await settle(80);
+    return rowText();
+  };
+  await click(q('[data-testid="note-info-btn"]'));
+  fake.mediaModified.set('NT-1001/one.png', '2026-02-02T00:00:00.000Z');
+  fake.mediaModified.set('NT-1001/two.png', '2026-02-02T00:00:00.000Z');
+  assert.equal(await check(/pictures updated/), '2 pictures updated', 'two replaced pictures: the row gives the number');
+  // the note itself is newer on the cloud (and a picture changed too): the row reads "Updated just now"
+  fake.mediaModified.set('NT-1001/one.png', '2026-03-03T00:00:00.000Z');
+  fake.notes.get('NT-1001')!.body = 'text changed elsewhere\n\n![one](media/one.png)\n\n![two](media/two.png)';
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  assert.equal(await check(/Updated just now/), 'Updated just now', 'a newer note reads "Updated just now"');
   await stop();
 });
 

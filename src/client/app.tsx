@@ -20,7 +20,7 @@ import { extractLinkIds, type InternalTarget } from '../shared/links';
 import { folderStats } from '../shared/folder-size';
 import { setFolderCardSource } from './folder-card';
 import { setNoteCardSource } from './note-card';
-import { NoteInfoButton, type CloudResult } from './note-info-panel';
+import { NoteInfoButton, picturesText, picturesUpdated, type CloudResult } from './note-info-panel';
 import { setStorageSource } from './storage-source';
 import { CommandPalette, type PaletteAction } from './command-palette';
 import { SyncChip } from './sync-status';
@@ -67,7 +67,7 @@ type AuthState = 'checking' | 'signed_out' | 'signed_in' | 'unreachable';
 // Workspace: folder tree | note list | note editor
 // ---------------------------------------------------------------------------
 /** What the "Check for changes" command says in a notice (the Note info row has its own wording). "kept" shows the "changed somewhere else" notice instead. */
-const CLOUD_NOTICE: Record<'updated' | 'same' | 'kept' | 'offline' | 'error' | 'busy', Notice | null> = {
+const CLOUD_NOTICE: Record<Exclude<CloudResult, `pictures:${number}`>, Notice | null> = {
   updated: { kind: 'ok', text: 'Updated from the cloud.' },
   same: { kind: 'ok', text: 'Already up to date.' },
   kept: null,
@@ -652,11 +652,14 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
       markChecked(shown.id);
       // a manual Check always compares the saved pictures with the cloud's files, also when the note itself did not change (a file may have
       // been replaced outside the app); the copy this tab kept after its own upload must not hide a newer cloud file either
-      if ((await refreshReplacedPictures(shown, r.note, true)) > 0) {
+      const pics = await refreshReplacedPictures(shown, r.note, true);
+      if (pics > 0) {
         mediaStore.dropUploaded();
         mediaStore.refreshViews();
       }
-      return applyCloudCopy(shown, r.note);
+      const res = applyCloudCopy(shown, r.note);
+      // the note itself is the same but saved pictures were replaced outside the app: say so (a newer note reads "Updated")
+      return res === 'same' && pics > 0 ? `pictures:${pics}` : res;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         onUnauthorized();
@@ -1539,7 +1542,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     { id: 'new-note', label: 'New note…', keywords: 'create add write', run: () => setDialog({ kind: 'newNote' }) },
     { id: 'new-folder', label: 'New folder…', keywords: 'create add directory', run: () => setDialog({ kind: 'newFolderName' }) },
     ...(canInstallApp ? [{ id: 'install-app', label: 'Install CloudNotes as an app', keywords: 'pwa home screen desktop', run: () => void installApp() }] : []),
-    ...(editor && !isDraft ? [{ id: 'check-cloud', label: 'Check for changes', keywords: 'refresh reload cloud update newer sync latest', run: () => void checkNow().then((r) => { const n = r === 'busy' ? BUSY_NOTICE[checkBlock ?? 'editing'] : CLOUD_NOTICE[r]; if (n) setNotice(n); }) }] : []),
+    ...(editor && !isDraft ? [{ id: 'check-cloud', label: 'Check for changes', keywords: 'refresh reload cloud update newer sync latest', run: () => void checkNow().then((r) => { const pn = picturesUpdated(r); const n: Notice | null = pn > 0 ? { kind: 'ok', text: `${picturesText(pn)} from the cloud.` } : r === 'busy' ? BUSY_NOTICE[checkBlock ?? 'editing'] : CLOUD_NOTICE[r as keyof typeof CLOUD_NOTICE]; if (n) setNotice(n); }) }] : []),
     { id: 'search-all', label: 'Search all notes', keywords: 'find global', shortcut: scText('globalSearch'), run: () => setGlobalOpen(true) },
     ...(editor ? [{ id: 'find-note', label: 'Find in this note', keywords: 'search', shortcut: scText('noteSearch'), run: () => actionsRef.current.noteSearch() }] : []),
     ...(editor && !isDraft ? [{ id: 'toggle-mode', label: locked ? 'Switch to Edit mode' : 'Switch to Display mode', keywords: 'read lock unlock', shortcut: scText('toggleMode'), run: () => actionsRef.current.toggleMode() }] : []),

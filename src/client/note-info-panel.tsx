@@ -4,7 +4,10 @@ import { wordsLine } from '../shared/note-info';
 import { fmtWhen } from './note-card';
 
 /** What a "Check for changes" found. */
-export type CloudResult = 'same' | 'updated' | 'kept' | 'offline' | 'error' | 'busy';
+/** The answer of a check. `pictures:N`: the note itself is the same, but N saved pictures were replaced outside the app and were loaded again. */
+export type CloudResult = 'same' | 'updated' | 'kept' | 'offline' | 'error' | 'busy' | `pictures:${number}`;
+export const picturesUpdated = (r: CloudResult): number => (typeof r === 'string' && r.startsWith('pictures:') ? Number(r.slice('pictures:'.length)) : 0);
+export const picturesText = (n: number): string => (n === 1 ? 'Picture updated' : `${n} pictures updated`);
 
 /** The "Cloud copy" row: when this device last compared the note with the cloud, and the button that does it now. */
 export interface CloudCheck {
@@ -159,7 +162,7 @@ function NoteInfoPanel({ d, cloud, onClose }: { d: NoteInfoData; cloud?: CloudCh
 }
 
 /** How the result of a check reads in the row. "kept" is the only one that needs a second line. */
-const RESULT_TEXT: Record<Exclude<CloudResult, 'kept'>, { text: string; tone: 'ok' | 'err' }> = {
+const RESULT_TEXT: Record<Exclude<CloudResult, 'kept' | `pictures:${number}`>, { text: string; tone: 'ok' | 'err' }> = {
   updated: { text: 'Updated just now', tone: 'ok' },
   same: { text: 'Up to date · just now', tone: 'ok' },
   offline: { text: 'You are offline', tone: 'err' },
@@ -191,7 +194,8 @@ function CloudCopyRow({ cloud }: { cloud: CloudCheck }) {
     const r = await cloud.check();
     if (!gone.current) setPhase(r);
   };
-  const res = phase !== 'idle' && phase !== 'checking' && phase !== 'kept' ? RESULT_TEXT[phase] : undefined;
+  const pics = phase !== 'idle' && phase !== 'checking' ? picturesUpdated(phase) : 0;
+  const res: { text: string; tone: 'ok' | 'err' } | undefined = pics > 0 ? { text: picturesText(pics), tone: 'ok' } : phase !== 'idle' && phase !== 'checking' && phase !== 'kept' ? RESULT_TEXT[phase as keyof typeof RESULT_TEXT] : undefined;
   const blockText = cloud.blocked === 'saving' ? 'Saving…' : cloud.blocked === 'editing' ? 'Display mode only' : '';
   const text = blockText ? blockText : phase === 'checking' ? 'Checking…' : res ? res.text : cloud.checkedAt === undefined ? 'Not checked yet' : `Checked ${agoText(cloud.checkedAt)}`;
   return (
