@@ -520,6 +520,11 @@ async function protectedRoute(route: string, request: Request, env: Env, ip: str
       );
     }
 
+    case 'GET /api/notes/media-list': {
+      const sp = new URL(request.url).searchParams;
+      return json(await Notes.listMedia(await activeStorage(env), Notes.folderSegs(sp.get('folder')), noteId(sp.get('id')), sp.get('bundle')));
+    }
+
     case 'POST /api/notes/size': {
       const b = await readJson(request);
       const note = await Notes.measureNote(await activeStorage(env), Notes.folderSegs(b.folder), noteId(b.id), str(b.bundle) || undefined);
@@ -658,7 +663,6 @@ async function protectedRoute(route: string, request: Request, env: Env, ip: str
 
     case 'POST /api/webdav/profiles': {
       const s = await loadStore(env);
-      if (s.profiles.length >= 20) throw new HttpError(400, 'You can keep up to 20 profiles.');
       const profile: DavProfile = { id: randomToken(9), ...resolveProfileInput(await readJson(request)) };
       s.profiles.push(profile);
       if (!s.activeId) s.activeId = profile.id;

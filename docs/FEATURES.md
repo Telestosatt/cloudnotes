@@ -27,6 +27,7 @@ A reference for every feature of CloudNotes: what it does, its defaults, where t
 19. [Command palette and shortcuts](#19-command-palette-and-shortcuts)
 20. [Settings: every tab](#20-settings-every-tab)
 21. [Setup, configuration and where everything is stored](#21-setup-configuration-and-where-everything-is-stored)
+22. [Limits: what you can change and what is fixed](#22-limits-what-you-can-change-and-what-is-fixed)
 
 ---
 
@@ -170,7 +171,7 @@ A visual (TipTap / ProseMirror) editor that reads and writes Markdown. You never
   - **Account and app**
     - **Cloud Storage**: the connection to your WebDAV storage.
     - **Security**: password, two-factor sign-in (2FA), session length, App Lock.
-    - **PWA**: installing CloudNotes as an app.
+    - **PWA**: installing CloudNotes as an app, and a **This app** box with the app's web address (with a Copy button) and whether it runs as the **Installed app** or in a **Browser tab**.
 - **Look of the dark themes (Obsidian and Midnight)**: the header, folders pane and note list are a step darker than the note pane, so the note stands out without getting brighter; the muted grey text (hints, labels, toolbar words) is lighter and readable (at least 4.5:1); Obsidian's accent is a lighter indigo for links and ticks, and solid buttons use a deeper indigo with white text. In the formatting toolbar **each group of tools is one soft box with thin dividers between the tools**; the little colour arrow beside Hl sits tight against it. **Settings → Appearance → Softer text** (off by default, kept on the server like all settings) makes note text a little dimmer in the dark themes for less eye strain; headings stay bright. How wide the writing area is is **Settings → Layout → Page width**.
 - **Headings** with the toolbar; **Bulleted / Numbered lists** have their own toolbar buttons and show active.
 - **Code in the toolbar**: the **`</>`** button (after Strikethrough) turns the selected words into inline code and shows active while the caret is in it; the **`{ } Code block`** button (after Callout) turns the paragraph into a code block, or back into text. Both are off in Display mode. The `/` menu still has Code block, and the floating bar still has inline code. The **`❙ Quote`** button (after Code block) turns the paragraph into a quote and back; it shows active while the caret is in a quote. The insert buttons are in **two groups** (lists, Checklist and Table; then Callout, Code block, Quote and Section) so that every button fits a narrow phone.
@@ -443,6 +444,20 @@ All of this works the same on desktop, phone and PWA.
 ![The Note info panel](images/note-info.png)
 *The (i) button next to a note's size opens the Note info panel: ID with a Copy button, length, size, dates, links to other notes and links from other notes.*
 
+- **Cloud copy row (Check for changes)**: the Note info panel ends its dates with a **Cloud copy** row. It shows when this device last compared the note with the cloud (*Checked 12 min ago*, *Not checked yet*) and has a small **Check** button, styled like **Copy**. The same action is in the command palette (**Check for changes**) and in Quick Actions. Opening, saving and reloading a note also count as a check.
+
+  What **Check** follows:
+  - **The cloud's copy wins.** A newer note, and any picture whose size or time differs, is loaded at once. A picture replaced directly in your storage is found too, on every device.
+  - **Only Display mode, and not while saving.** In Edit mode, or during a Save, the button is off and says why, so Check can never replace text you are typing.
+  - **Only what changed is downloaded.** Pictures are compared by size and time; videos, audio, PDFs and other attachments follow the note's saved time, so a file replaced outside the app shows up after the note is saved once.
+  - **Nothing is lost when the cloud is unreachable.** The note stays as it is (*You are offline*, *Cloud not reachable*).
+  - Replacing a picture inside the app with another of the same file name counts as a change: saving moves the note's "last changed" time even when the text is identical.
+
+  The row shows the result (*Up to date · just now*, *Updated just now*) and goes back to *Checked …* after a few seconds.
+
+![The Cloud copy row of the Note info panel in six situations](images/note-info-check-for-changes.png)
+*The Cloud copy row: normal, checking, a newer version loaded, already up to date, a newer version with text you typed (kept), and offline.*
+
 - Each **card**: title (two lines max, **full title on hover**), ID, date, folder and a snippet (can be hidden; plain text with markup removed). **Density**: Comfortable / Compact. Cards **keep their height** and the list scrolls when there are many; a long unbroken word does not stretch the pane.
 - **Hover card** with details and a **Note info panel** (IDs, dates, sizes, path).
 - **Header**: the selected name as a heading, the **note count**, the **folder size** (total of the folder and subfolders; hover card with details: the folder's name first (with a folder icon, long names wrap), then its full path, then the sizes and notes; click to count old notes), the collapse chevron. The whole list can be **folded** to a thin strip (remembered; a Layout setting too).
@@ -470,7 +485,7 @@ All of this works the same on desktop, phone and PWA.
 
 ## 13. Reading (Display mode) and Focus mode
 
-- **Display mode** is the default view of a saved note (no toolbar on touch screens; the tools appear when you switch to Edit).
+- **Display mode** is the default view of a saved note (the formatting toolbar starts folded; the **Format** button opens it, and the tools can be used after you switch to Edit).
 - **Reading width** (Settings → Opening Notes): *Same as editing* (default) / Narrow / Standard / Wide; applies **only in Display mode**.
 - **Reading progress**: a thin line and a "**N min left**" label, each with its own switch (both on by default); shows **Finished** at the end.
 - **Pick up where you left off**: when you return after being away (setting **1 / 5 / 10 / 30 min (default) / 1 h / 3 h / 1 day or custom**), a bar offers **Go there** or Dismiss. Modes: Ask (default) / Always go there / Off. Remembered in this browser only.
@@ -520,7 +535,8 @@ All of this works the same on desktop, phone and PWA.
 
 
 - **Compact portrait** is `max-width 680 px and portrait`. Touch screens (`pointer: coarse`) get **bigger tap targets (2.6 rem for toggles)**, **hold shows the hover hint**, tap opens, and no zoom-in on inputs.
-- **Toolbar**: formatting tools fold behind an **Aa** button on phones; toolbar pop-ups become a **bottom sheet**; the toolbar is not shown in Display mode on touch screens. On a phone the formatting tools fold away when the AI card opens.
+- **Toolbar**: the formatting tools fold behind the **Format** button (a text-size icon, with the word "Format" where there is room; icon only on a phone), in Display mode and in Edit mode. Toolbar pop-ups become a **bottom sheet**. On a phone the tools start folded, the choice is for the note you are on only, and they fold away when the AI card opens.
+- **Formatting toolbar, big screens**: the **Format** button (between Find and TOC) folds and opens the toolbar and lights up while it is open. **Display mode starts folded** (nothing to format there) and **Edit mode starts open**. Each mode remembers its last choice on this device and keeps it for every note, also after a reload; clearing the app's data on that device brings the defaults back. The table tools row still appears while the cursor is in a table.
 - **Real visible height**, notch safe areas, and phones held sideways are handled. No main screen scrolls sideways at phone or tablet sizes.
 - **Status bar**: phone portrait shows counts only (or the selection size while words are selected, no dates); a **tablet held in portrait** gets the same; landscape and desktop keep the full bar.
 - **Notices** sit under the top bar on a narrow portrait screen; on desktop one row, on phones the buttons go under the text.
@@ -548,7 +564,7 @@ All of this works the same on desktop, phone and PWA.
 ## 19. Command palette and shortcuts
 
 ### Command palette
-`Ctrl/Cmd+K` (or Quick Actions). Type to run: New note…, New folder…, Install app, Search all notes, Find in this note, Switch Display/Edit, Voice typing, Insert collapsible section, Close/Open all sections, Table of contents, Focus mode, Show Favorites / Recently saved / Recently opened / All notes / Trash, Lock now, Reload the app, Take the tour, switch theme (also **Theme: Next**), **or a note title to jump to it**. Shortcuts are shown beside each command.
+`Ctrl/Cmd+K` (or Quick Actions). Type to run: New note…, New folder…, Install app, Search all notes, Find in this note, Switch Display/Edit, Voice typing, Insert collapsible section, Close/Open all sections, Check for changes, Table of contents, Focus mode, Show Favorites / Recently saved / Recently opened / All notes / Trash, Lock now, Reload the app, Take the tour, switch theme (also **Theme: Next**), **or a note title to jump to it**. Shortcuts are shown beside each command.
 
 ### Default shortcuts (all configurable in Settings → Shortcuts)
 | Action | Default |
@@ -673,6 +689,7 @@ No settings. It shows how much space the notes use (text and files), the biggest
 | Keep notes I opened for | A number of days, counted from the last time you opened the note | 14 days |
 | Keep notes I saved for | A number of days, counted from the last time the note was saved | 7 days |
 | Size limit of the saved copies (notes and pictures) | A number of MB; the oldest notes go first | 300 MB |
+| Largest picture to keep | 1 to 100 MB (a picture over this is shown from the cloud each time and not saved; never more than half of the size limit above; the ⓘ shows the real value for your size limit) | 25 MB |
 
 The tab also shows the search index status with **Update now**, and has **Clear full cache** and **Clear image cache**.
 
@@ -871,3 +888,76 @@ Cookie `__Host-cn_session` (HttpOnly, Secure, SameSite=Lax) holds the signed ses
 | Cache Storage `cn-shell-<build>`, `cn-files-<build>` | The app files kept by the service worker |
 
 Signing out wipes what belongs to your notes in this browser: the search index, note memory, recent searches, search toggles, and the saved note and picture copies.
+
+---
+
+## 22. Limits: what you can change and what is fixed
+
+Some limits are Settings you can change (part A). The rest are built into the app (part B) and are listed here so nothing is a surprise. A few limits come from outside the app (part C).
+
+### A. Limits you can change in Settings
+A number you type is checked: a value outside the range is refused and the old value stays. Ranges are inclusive.
+
+| Where | Setting | Allowed | Default |
+|---|---|---|---|
+| Media | Biggest note (text only) | 1 to 25 MB (about 4.2 million words at 25 MB; pictures and files are not counted) | 10 MB |
+| Media | Biggest file stored as one piece | 25, 50, 75, 95 MB or your own number; never more than the server accepts in one request (95 MB on Cloudflare) | 95 MB |
+| Media | Size of one part (bigger files are split) | 5, 10, 25, 50, 90 MB or your own number; never bigger than the one-piece limit | 50 MB |
+| Media | Largest file overall | Part size times 32 parts (50 MB parts give 1.6 GB); a server of your own can raise the 32 | 1.6 GB |
+| AI Tools | Tidy up and Summarize: longest text | 500 to 20,000 words | 3,000 words |
+| AI Tools | Voice typing: longest take | 1 to 30 minutes | 5 minutes |
+| Index and Cache | Recently opened / saved lists | 1 to 365 days (the 10 newest notes always stay) | 14 days |
+| Index and Cache | Keep notes I opened for | 1 to 365 days | 14 days |
+| Index and Cache | Keep notes I saved for | 1 to 365 days | 7 days |
+| Index and Cache | Size limit of the saved copies | 1 to 999,999 MB | 300 MB |
+| Index and Cache | Largest picture to keep | 1 to 100 MB, and never more than half of the size limit | 25 MB |
+| Trash | Empty Trash in | 1 to 3650 days | 30 days |
+| Security | Session length | 1 to 90 days | 7 days |
+| Security | App Lock PIN | 4 to 8 digits | none |
+| Security | App Lock: wrong tries before the wait | 3 to 10 | 5 |
+| Security | App Lock: wait after too many tries | 30 s, 1, 5, 15 or 30 min; it can grow each time | 1 min |
+| Security | App Lock: lock after idle | 1, 2, 5, 10, 15 minutes or Off | Off |
+| Security | App Lock: lock after the tab was hidden | 1, 2, 5, 10, 15, 30 minutes or Off | Off |
+| Opening Notes | Save by itself after | Off, 30 s, 1, 2 or 5 min without typing | Off |
+| Embedded | Allowed sites for embeds | up to 50 sites | `youtube.com` |
+| Embedded | A box's height / width (set on the embed) | height 150 to 2000 px, width 200 to 3000 px (or the preset sizes) | Medium |
+| Templates | Your templates | up to 20, each up to 20,000 characters | 4 |
+
+### B. Limits built into the app (cannot be changed)
+
+**Pictures and the cache**
+- A picture is saved in this browser only if it is within *Largest picture to keep* and within half of the size limit. Audio, video, PDFs and other files are never saved there.
+- The browser keeps a media file for 1 hour by its address. The address carries the note's saved time, so a replaced file is not served from that copy after the note was saved.
+- The app remembers which headings you folded and which sections you closed for the last 300 notes (this browser only).
+
+**Notes and names**
+- A note title is at most 200 characters, a folder name at most 100, and a file name is cut at about 80.
+- A template title is at most 120 characters and a template name at most 40.
+- A save removes at most 500 deleted files at once.
+
+**Search and lists**
+- Only the first 1,000,000 characters of a note go into the search index. A longer note is marked as cut, and text after that point cannot be found by search.
+- The search index reads 12 notes at a time and checks the 20 oldest saved records again at every update.
+- Search everywhere shows the first 50 results.
+- The note chooser in the Link tool lists 100 notes (type to narrow the rest), and the quick suggestions while typing a link show 8.
+- Recent searches keep 8 entries. Recently opened / saved keeps 30 entries.
+- The folder list reads the details of the first 40 notes of a folder in one request; this keeps a request under the free plan's limit for calls to your storage.
+
+**Editor**
+- A code block longer than 30,000 characters is not colour-coded, so typing stays fast.
+- In a very long note the Markdown is produced 300 ms after you stop typing, not on every key.
+- Comparing two versions stops at about 6 million comparisons, which only matters for two huge notes.
+- Playback speed goes from 0.25 to 4 times.
+
+**Voice and AI**
+- A recording to transcribe can be at most 60 minutes. It is cut into pieces of about 50 seconds (each at most 4 MB) at the quietest moments.
+- Workers AI has a free allowance of 10,000 neurons a day, and Whisper about 214 minutes a day; both are shared by the AI features (section 10).
+- Tidy up sends the text to the model in pieces of about 1,200 words.
+
+**Sign-in**
+- Five wrong passwords lock sign-in for 15 minutes. A changed password must be 12 to 256 characters. A sign-in code step (two-factor challenge) is valid for 5 minutes.
+
+### C. Limits that come from outside the app
+- **Cloudflare free plan**: one request carries up to about 100 MB (the app uses 95), and a Worker makes at most 50 calls to your storage per request. These are why the defaults above are what they are.
+- **Your cloud storage** (WebDAV): file times are reported to the second, so two replacements of the same file within one second can look the same. Some servers limit file size or path length.
+- **Your browser**: the saved copies use the browser's own storage, which the browser can clear when the device is short of space.

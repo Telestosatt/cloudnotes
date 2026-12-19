@@ -47,6 +47,10 @@ export class Fake {
   /** Every media upload request (query part included), so tests can prove what was or was not sent. */
   mediaPuts: string[] = [];
   failMedia = false;
+  /** Media files' storage times by `<note id>/<file>`: set when a file is uploaded here (files put straight into `media` have none, like a storage that gives no time). */
+  mediaModified = new Map<string, string>();
+  mediaLists = 0;
+  mediaTick = 0;
   /** While set, deleting a media file waits for it (to look at the screen during a slow clean-up). */
   deleteGate: Promise<void> | null = null;
   /** Transcribe: the language of every piece received, a hold-back for the answers, and a way to make them fail. */
@@ -290,8 +294,17 @@ export class Fake {
       const size = init.body instanceof Blob ? init.body.size : 0;
       this.mediaPuts.push(`${id}/${name}${u.searchParams.get('part') ? `#${u.searchParams.get('part')}/${u.searchParams.get('parts')}` : ''}`);
       const total = Number(u.searchParams.get('total')) || size;
-      if (!u.searchParams.get('part') || u.searchParams.get('part') === u.searchParams.get('parts')) this.media.set(`${id}/${name}`, total);
+      if (!u.searchParams.get('part') || u.searchParams.get('part') === u.searchParams.get('parts')) {
+        this.media.set(`${id}/${name}`, total);
+        this.mediaModified.set(`${id}/${name}`, new Date(Date.UTC(2026, 0, 1) + ++this.mediaTick * 1000).toISOString());
+      }
       return this.json({ ok: true, name, size: total });
+    }
+    if (route === 'GET /api/notes/media-list') {
+      this.mediaLists++;
+      const id = u.searchParams.get('id') ?? '';
+      const files = [...this.media.entries()].filter(([k]) => k.startsWith(`${id}/`)).map(([k, size]) => ({ name: k.slice(id.length + 1), size, modified: this.mediaModified.get(k) ?? null }));
+      return this.json({ files });
     }
     if (route === 'DELETE /api/notes/media') {
       if (this.deleteGate) await this.deleteGate;

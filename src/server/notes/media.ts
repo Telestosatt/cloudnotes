@@ -239,3 +239,15 @@ export function mediaResponse(res: Extract<StorageRead, { status: 'ok' }>, name:
   if (res.contentRange) headers.set('Content-Range', res.contentRange);
   return new Response(res.body, { status: res.partial ? 206 : 200, headers });
 }
+
+/**
+ * The files in a note's media folder with the size and time the storage reports for each. Used to tell whether a picture saved in a browser
+ * is still the same file. `hint` is the .note folder name when the browser knows it (one storage call instead of two).
+ */
+export async function listMedia(p: Storage, folder: string[], id: string, hint?: string | null) {
+  let entries: Awaited<ReturnType<Storage['list']>> = null;
+  if (hint && hint.startsWith(`${id}_`) && BUNDLE_RE.test(hint) && !hint.includes('/')) entries = await p.list([...folder, hint, 'media']);
+  if (!entries) entries = await p.list([...(await bundleSegs(p, folder, id)), 'media']);
+  const files = (entries ?? []).filter((e) => !e.isDir).map((e) => ({ name: e.name, size: e.size ?? null, modified: e.modified ?? null }));
+  return { files };
+}

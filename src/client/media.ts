@@ -111,6 +111,25 @@ export const mediaStore = {
     }
     if (changed) bump();
   },
+  /**
+   * Forgets this browser's own copies of files that were already uploaded. They are kept after a Save so the file shows at once, but when the
+   * cloud's note is newer (something was changed somewhere else) the cloud's files must win: a file may have been replaced under the same name.
+   */
+  dropUploaded() {
+    let changed = false;
+    for (const [k, it] of items) {
+      if (it.uploaded) {
+        URL.revokeObjectURL(it.url);
+        items.delete(k);
+        changed = true;
+      }
+    }
+    if (changed) bump();
+  },
+  /** Tells the views that show files to read their addresses again (a saved picture was replaced by a fresh download). */
+  refreshViews() {
+    bump();
+  },
   /** Forgets everything (another note is opened). */
   clear() {
     if (items.size === 0) return;

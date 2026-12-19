@@ -12,6 +12,7 @@ import { Fake } from './fake-api';
 import { appLock, lockInfo } from '../src/client/app-lock';
 import { noteCache, wipeNoteCache } from '../src/client/note-cache';
 import { pictureCache } from '../src/client/picture-cache';
+import { mediaStore } from '../src/client/media';
 import { transcribeJobs } from '../src/client/transcribe-jobs';
 import { DEFAULT_SETTINGS, getSettings, reloadSettingsFromStorage, resetSettingsLocally, sanitizeSettings, updateSettings as updateSettingsForTest } from '../src/client/settings';
 
@@ -526,6 +527,19 @@ test('a reload comes back to the list and folder that were open, and a folder th
   await stop();
 });
 
+test('Settings > PWA > This app: shows the address this app runs from, a Copy button, and whether it runs in a browser tab', async () => {
+  await start(seedTree);
+  await openSettingsTab('PWA', '[data-testid="this-app-box"]');
+  assert.equal(tid('app-address')!.textContent, window.location.origin, 'the address is the one the page is served from');
+  assert.match(tid('app-mode')!.textContent ?? '', /^Browser tab$/);
+  let copied = '';
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => void (copied = t) } });
+  await click(tid('copy-app-address'));
+  await waitFor(() => /Copied/.test(tid('copy-app-address')?.textContent ?? ''), 'Copied');
+  assert.equal(copied, window.location.origin, 'the address is on the clipboard');
+  await stop();
+});
+
 test('the command palette has a Reload command, reachable from the folder pane menu (Quick Actions)', async () => {
   await start(seedTree);
   await openFlyout();
@@ -533,6 +547,30 @@ test('the command palette has a Reload command, reachable from the folder pane m
   await waitFor(() => tid('command-palette'), 'the palette');
   const labels = () => qa('.cp-item .cp-label').map((e) => e.textContent);
   assert.ok(labels().includes('Reload the app'), 'Reload is listed');
+  await stop();
+});
+
+test('the command palette has Check for changes: it loads a newer cloud copy and says so, and is not offered without an open note', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'first version');
+  });
+  const labels = () => qa('.cp-item .cp-label').map((e) => e.textContent);
+  await openFlyout();
+  await click(tid('flyout-quick-actions'));
+  await waitFor(() => tid('command-palette'), 'the palette');
+  assert.ok(!labels().includes('Check for changes'), 'no note is open: not listed');
+  await pressWindow('Escape');
+  await openCard('Alpha', { unlock: false });
+  await settle(120);
+  fake.notes.get('NT-1001')!.body = 'second version';
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await openFlyout();
+  await click(tid('flyout-quick-actions'));
+  await waitFor(() => tid('command-palette'), 'the palette');
+  const item = await waitFor(() => qa('.cp-item').find((e) => e.querySelector('.cp-label')?.textContent === 'Check for changes'), 'the command');
+  await click(item);
+  await waitFor(() => /Updated from the cloud/.test(document.body.textContent ?? ''), 'the notice');
+  assert.match(editorText(), /second version/);
   await stop();
 });
 
@@ -1576,7 +1614,7 @@ test('voice recorder: editing a caption or the text later saves only note.md, ne
   installMic();
   await start((f) => f.seed('Clip', 'before\n\n![test video](media/voice-20260101-000000-abcd.weba)\n\nafter'));
   await openCard('Clip');
-  assert.match(q<HTMLAudioElement>('.rt-audio audio')!.getAttribute('src')!, /^\/api\/notes\/media\?folder=&id=NT-1001&name=voice-20260101-000000-abcd\.weba$/);
+  assert.match(q<HTMLAudioElement>('.rt-audio audio')!.getAttribute('src')!, /^\/api\/notes\/media\?folder=&id=NT-1001&name=voice-20260101-000000-abcd\.weba&v=[^&]+$/);
   assert.equal(q('.rt-audio-badge')!.hidden, true);
   assert.equal(q<HTMLInputElement>('.rt-audio-input')!.value, 'test video');
   fake.log.length = 0;
@@ -1996,6 +2034,423 @@ test('attachment names: once an upload has been tried the name is fixed, so a re
   await waitFor(() => pill() === '✓ Saved', 'saved on retry');
   assert.deepEqual([...fake.media.keys()], ['NT-1001/First name.mp4']);
   assert.match(fake.notes.get('NT-1001')!.body, /!\[Second name\]\(media\/First%20name\.mp4\)/);
+  await stop();
+});
+
+test('replacing a file under the same name counts as a change: the note is saved, its time moves, and the new file is not deleted', async () => {
+  await start((f) => {
+    const id = f.seed('Clip', 'hello\n\n![call](media/call.weba)');
+    f.media.set(`${id}/call.weba`, 100);
+  });
+  await openCard('Clip');
+  const before = fake.notes.get('NT-1001')!.updated;
+  const bodyBefore = fake.notes.get('NT-1001')!.body;
+  dialogs.confirmAnswer = true;
+  await click(q('.rt-audio-remove'));
+  await pickFiles([mkFile('other.weba', 'audio/webm', 300)]);
+  await typeCaption(0, 'call');
+  assert.deepEqual(qa('.rt-planned').map((e) => e.textContent), ['Will be saved as: call.weba'], 'the name was free again, so the new file takes it');
+  fake.log.length = 0;
+  fake.mediaPuts.length = 0;
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => pill() === '✓ Saved', 'saved');
+  assert.deepEqual(fake.mediaPuts, ['NT-1001/call.weba']);
+  assert.ok(fake.log.includes('PUT /api/notes/NT-1001'), 'the note itself was saved too');
+  assert.ok(!fake.log.includes('DELETE /api/notes/media'), 'the new file is not deleted as if it was removed');
+  assert.equal(fake.notes.get('NT-1001')!.body, bodyBefore, 'the text is the same');
+  assert.notEqual(fake.notes.get('NT-1001')!.updated, before, 'but the note was saved, so its time moved');
+  assert.equal(fake.media.get('NT-1001/call.weba'), 300, 'the new file is in storage');
+  await stop();
+});
+
+test('replacing a file under the same name: a failed note save is still saved on the next Save', async () => {
+  await start((f) => {
+    const id = f.seed('Clip', 'hello\n\n![call](media/call.weba)');
+    f.media.set(`${id}/call.weba`, 100);
+  });
+  await openCard('Clip');
+  dialogs.confirmAnswer = true;
+  await click(q('.rt-audio-remove'));
+  await pickFiles([mkFile('other.weba', 'audio/webm', 300)]);
+  await typeCaption(0, 'call');
+  const before = fake.notes.get('NT-1001')!.updated;
+  const realFetch = globalThis.fetch;
+  let failNote = true;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (failNote && init?.method === 'PUT' && /\/api\/notes\/NT-1001/.test(String(input))) return new Response('{"error":"Save failed on purpose"}', { status: 500 });
+    return fake.fetch(input, init);
+  };
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => /Save failed on purpose|failed/i.test(document.body.textContent ?? ''), 'an error');
+  assert.equal(fake.notes.get('NT-1001')!.updated, before, 'the note was not saved yet');
+  failNote = false;
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => pill() === '✓ Saved', 'saved on retry');
+  (globalThis as { fetch: unknown }).fetch = realFetch;
+  assert.notEqual(fake.notes.get('NT-1001')!.updated, before, 'the retry saved the note even though the file was already up');
+  await stop();
+});
+
+test('picture cache: refresh forgets the saved copy and asks the cloud for the new one once', async () => {
+  const realFetch = globalThis.fetch;
+  const asked: { url: string; cache?: string }[] = [];
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    asked.push({ url: String(input), cache: init?.cache });
+    return new Response('x', { status: 200 });
+  };
+  try {
+    await pictureCache.refresh('NT-9', 'a.png', '/api/notes/media?id=NT-9&name=a.png');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = realFetch;
+  }
+  assert.equal(pictureCache.urlFor('NT-9', 'a.png'), undefined);
+  assert.deepEqual(asked.map((a) => a.cache), ['reload']);
+});
+
+test('picture cache: a picture bigger than the chosen limit (or half of the cache size) is not saved', async () => {
+  await start((f) => {
+    f.seed('Pics', 'x');
+    f.media.set('NT-1001/small.png', 3 * 1024 * 1024);
+    f.media.set('NT-1001/big.png', 6 * 1024 * 1024);
+  });
+  const url = (n: string) => `/api/notes/media?folder=&id=NT-1001&name=${n}`;
+  const MB = 1024 * 1024;
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    const m = /name=(small|big)\.png/.exec(String(input));
+    if (m && !/media-list/.test(String(input))) return new Response(new Uint8Array((m[1] === 'small' ? 3 : 6) * MB), { status: 200, headers: { 'Content-Type': 'image/png' } });
+    return fake.fetch(input, init);
+  };
+  try {
+  await pictureCache.keep('NT-1001', 'small.png', url('small.png'), 1000 * MB, 5 * MB);
+  await pictureCache.keep('NT-1001', 'big.png', url('big.png'), 1000 * MB, 5 * MB);
+  await pictureCache.preload('NT-1001');
+  assert.ok(pictureCache.urlFor('NT-1001', 'small.png'), '3 MB is under the 5 MB choice: saved');
+  assert.equal(pictureCache.urlFor('NT-1001', 'big.png'), undefined, '6 MB is over the 5 MB choice: not saved');
+  await pictureCache.keep('NT-1001', 'big.png', url('big.png'), 1000 * MB, 50 * MB);
+  await pictureCache.preload('NT-1001');
+  assert.ok(pictureCache.urlFor('NT-1001', 'big.png'), 'a higher choice saves it');
+  await pictureCache.remove('NT-1001', 'big.png');
+  await pictureCache.keep('NT-1001', 'big.png', url('big.png'), 10 * MB, 50 * MB);
+  await pictureCache.preload('NT-1001');
+  assert.equal(pictureCache.urlFor('NT-1001', 'big.png'), undefined, 'over half of a 10 MB cache: not saved, whatever the choice');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('a picture shown in a note is saved only if it is within the Largest picture to keep setting', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 2 * 1024 * 1024);
+  });
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (/name=shot\.png/.test(String(input)) && !/media-list/.test(String(input))) return new Response(new Uint8Array(2 * 1024 * 1024), { status: 200, headers: { 'Content-Type': 'image/png' } });
+    return fake.fetch(input, init);
+  };
+  try {
+    updateSettingsForTest({ cachePictureMb: 1 });
+    await openCard('Alpha', { unlock: false });
+    await settle(150);
+    const img = q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]');
+    assert.ok(img, 'the picture is on screen');
+    await act(async () => void img!.dispatchEvent(new win.Event('load', { bubbles: false })));
+    await settle(300);
+    assert.equal((await noteCache.stats()).images, 0, '2 MB is over the 1 MB choice: not saved');
+    updateSettingsForTest({ cachePictureMb: 5 });
+    await act(async () => void img!.dispatchEvent(new win.Event('load', { bubbles: false })));
+    for (let i = 0; i < 40 && (await noteCache.stats()).images !== 1; i++) await settle(20);
+    assert.equal((await noteCache.stats()).images, 1, '2 MB is under the 5 MB choice: saved');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('cache: Largest picture to keep is 25 MB by default, custom 1 to 100 MB, the info shows the real limit', async () => {
+  await start((f) => f.seed('Alpha', 'x'));
+  await openSettingsTab('Index and Cache', '[data-testid="note-cache-box"]');
+  assert.equal(q<HTMLSelectElement>('#set-cachepic')!.value, '25');
+  await setSelect(q<HTMLSelectElement>('#set-cachepic')!, 'custom');
+  await setInput(q<HTMLInputElement>('#set-cachepic-custom')!, '100');
+  await keyOn(q<HTMLInputElement>('#set-cachepic-custom')!, 'Enter');
+  assert.equal(getSettings().cachePictureMb, 100);
+  await setInput(q<HTMLInputElement>('#set-cachepic-custom')!, '101');
+  await keyOn(q<HTMLInputElement>('#set-cachepic-custom')!, 'Enter');
+  assert.equal(getSettings().cachePictureMb, 100, 'too big: refused');
+  await setInput(q<HTMLInputElement>('#set-cachepic-custom')!, '0');
+  await keyOn(q<HTMLInputElement>('#set-cachepic-custom')!, 'Enter');
+  assert.equal(getSettings().cachePictureMb, 100, 'zero: refused');
+  const infoBtn = q<HTMLButtonElement>('button[aria-label="More about: Largest picture to keep"]')!;
+  await click(infoBtn);
+  assert.match(q('.info-box')?.textContent ?? '', /half of the Size limit.*300 MB.*100 MB/s);
+  updateSettingsForTest({ cacheMaxMb: 100 });
+  await settle(60);
+  assert.match(q('.info-box')?.textContent ?? '', /50 MB.*half-limit rule/s, 'a 100 MB cache keeps at most 50 MB per picture');
+  await stop();
+});
+
+test('picture cache: after a note changed, only the saved pictures whose file changed are downloaded again', async () => {
+  await start((f) => {
+    f.seed('Pics', 'x');
+    for (const n of ['a.png', 'b.png', 'c.png']) {
+      f.media.set(`NT-1001/${n}`, 70);
+      f.mediaModified.set(`NT-1001/${n}`, `2026-01-01T00:00:0${++f.mediaTick}.000Z`);
+    }
+  });
+  const url = (n: string) => `/api/notes/media?folder=&id=NT-1001&name=${n}`;
+  for (const n of ['a.png', 'b.png', 'c.png']) await pictureCache.keep('NT-1001', n, url(n), 1e9);
+  await pictureCache.preload('NT-1001');
+  assert.ok(pictureCache.urlFor('NT-1001', 'a.png') && pictureCache.urlFor('NT-1001', 'b.png'), 'two of them are saved');
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (init?.cache === 'reload') asked.push(String(input));
+    return fake.fetch(input, init);
+  };
+  try {
+    // nothing changed: one list, no download
+    fake.mediaLists = 0;
+    await pictureCache.refreshChanged('NT-1001', '');
+    assert.equal(fake.mediaLists, 1, 'one list for the note');
+    assert.deepEqual(asked, [], 'nothing is downloaded again');
+    // a.png was replaced by a file of the SAME size (only its time moved); c.png got another size; b.png is untouched
+    fake.mediaModified.set('NT-1001/a.png', '2026-02-02T00:00:00.000Z');
+    fake.media.set('NT-1001/c.png', 71);
+    fake.mediaLists = 0;
+    await pictureCache.refreshChanged('NT-1001', '');
+    assert.equal(fake.mediaLists, 1);
+    assert.deepEqual(asked.map((u) => u.match(/name=([^&]+)/)![1]).sort(), ['a.png', 'c.png'], 'only the two that changed');
+    assert.equal(pictureCache.urlFor('NT-1001', 'b.png') !== undefined, true, 'the untouched one stays saved');
+    assert.equal(pictureCache.urlFor('NT-1001', 'a.png'), undefined, 'a changed one is dropped, to be saved again when it is shown');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('picture cache: a saved picture with no recorded time is downloaded again once; an unreachable cloud changes nothing', async () => {
+  await start((f) => {
+    f.seed('Pics', 'x');
+    f.media.set('NT-1001/a.png', 70);
+    f.mediaModified.set('NT-1001/a.png', '2026-01-01T00:00:01.000Z');
+  });
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (init?.cache === 'reload') asked.push(String(input));
+    return fake.fetch(input, init);
+  };
+  try {
+    // saved while the list could not be asked: no time recorded
+    fake.getDelay = 0;
+    const down = (globalThis as { fetch: unknown }).fetch;
+    (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => (String(input).includes('media-list') ? new Response('{}', { status: 504 }) : (down as typeof fetch)(input, init));
+    await pictureCache.keep('NT-1001', 'a.png', '/api/notes/media?folder=&id=NT-1001&name=a.png', 1e9);
+    (globalThis as { fetch: unknown }).fetch = down;
+    await pictureCache.preload('NT-1001');
+    assert.ok(pictureCache.urlFor('NT-1001', 'a.png'));
+    // the cloud cannot be asked now: nothing happens
+    (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => (String(input).includes('media-list') ? new Response('{}', { status: 504 }) : (down as typeof fetch)(input, init));
+    await pictureCache.refreshChanged('NT-1001', '');
+    assert.deepEqual(asked, []);
+    assert.ok(pictureCache.urlFor('NT-1001', 'a.png'), 'still saved');
+    (globalThis as { fetch: unknown }).fetch = down;
+    await pictureCache.refreshChanged('NT-1001', '');
+    assert.equal(asked.length, 1, 'no recorded time: downloaded again once');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('Check on another device: a picture replaced under its old name is downloaded again and the note shows the new one', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 70);
+    f.mediaModified.set('NT-1001/shot.png', '2026-01-01T00:00:01.000Z');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  // the picture on screen was shown from the cloud, so it was saved in this browser
+  const img = q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]');
+  assert.ok(img, 'the picture is on screen');
+  await act(async () => void img!.dispatchEvent(new win.Event('load', { bubbles: false })));
+  for (let i = 0; i < 40 && (await noteCache.stats()).images !== 1; i++) await settle(20);
+  assert.equal((await noteCache.stats()).images, 1, 'the shown picture was saved');
+  await pictureCache.preload('NT-1001');
+  // another device replaced the file: same name, same text, only the time moved
+  fake.mediaModified.set('NT-1001/shot.png', '2026-02-02T00:00:00.000Z');
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (init?.cache === 'reload') asked.push(String(input));
+    return fake.fetch(input, init);
+  };
+  try {
+    await click(q('[data-testid="note-info-btn"]'));
+    await click(q('[data-testid="note-info-check"]'));
+    await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  assert.equal(asked.length, 1, 'the picture was asked for again, bypassing the browser cache');
+  const shownSrc = q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]')?.getAttribute('src') ?? '';
+  assert.equal(asked[0], shownSrc, 'the very address the page uses, so the browser cache entry that is replaced is the one the page reads');
+  await stop();
+});
+
+test('Check on another device: a picture that was never saved in this browser gets a new address after the note changed, so the browser cache cannot hand back the old one', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 70);
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  const src = () => q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]')?.getAttribute('src') ?? '';
+  const before = src();
+  assert.match(before, /[?&]v=/, 'the address carries the note\'s saved time');
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await click(q('[data-testid="note-info-btn"]'));
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
+  await settle(100);
+  assert.notEqual(src(), before, 'a new address after the note was saved elsewhere');
+  assert.match(src(), new RegExp('v=' + encodeURIComponent(fake.notes.get('NT-1001')!.updated).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  await stop();
+});
+
+test('A video or an attachment address also carries the note\'s saved time, so a replaced file is not served from the browser cache', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![clip](media/clip.mp4)\n\n![sheet](media/sheet.xlsx)');
+    f.media.set('NT-1001/clip.mp4', 70);
+    f.media.set('NT-1001/sheet.xlsx', 70);
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(200);
+  const srcs = () => qa('.ProseMirror [src*="/api/notes/media"], .ProseMirror a[href*="/api/notes/media"]').map((e) => e.getAttribute('src') ?? e.getAttribute('href') ?? '');
+  const before = srcs();
+  assert.ok(before.some((u) => /clip\.mp4/.test(u)), 'the video is shown from the cloud: ' + JSON.stringify(before));
+  for (const u of before) assert.match(u, /[?&]v=/, 'carries the saved time: ' + u);
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await click(q('[data-testid="note-info-btn"]'));
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
+  await settle(150);
+  const after = srcs();
+  assert.equal(after.length, before.length);
+  for (let i = 0; i < after.length; i++) assert.notEqual(after[i], before[i], 'a new address after the note was saved elsewhere');
+  await stop();
+});
+
+test('Check always compares the saved pictures with the cloud\'s files: a picture replaced outside the app (the note\'s saved time did not move) is downloaded again, an unchanged one is not', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 70);
+    f.mediaModified.set('NT-1001/shot.png', '2026-01-01T00:00:01.000Z');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  const img = q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]');
+  assert.ok(img, 'the picture is on screen');
+  await act(async () => void img!.dispatchEvent(new win.Event('load', { bubbles: false })));
+  for (let i = 0; i < 40 && (await noteCache.stats()).images !== 1; i++) await settle(20);
+  assert.equal((await noteCache.stats()).images, 1, 'the shown picture was saved');
+  await pictureCache.preload('NT-1001');
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (init?.cache === 'reload') asked.push(String(input));
+    return fake.fetch(input, init);
+  };
+  const check = async () => {
+    await click(q('[data-testid="note-info-check"]'));
+    await waitFor(() => /Checked just now|No change|Up to date/i.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'checked');
+    await settle(80);
+  };
+  try {
+    await click(q('[data-testid="note-info-btn"]'));
+    await check();
+    assert.equal(asked.length, 0, 'nothing changed: nothing is downloaded again');
+    // the file was replaced in the storage by hand: the note itself (and its saved time) is untouched
+    fake.mediaModified.set('NT-1001/shot.png', '2026-02-02T00:00:00.000Z');
+    await check();
+    assert.equal(asked.length, 1, 'the changed picture is downloaded again, bypassing the browser cache');
+    await check();
+    assert.equal(asked.length, 1, 'and only once');
+  } finally {
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('Check: the copy this tab kept after its own upload does not hide a file replaced outside the app', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 70);
+    f.mediaModified.set('NT-1001/shot.png', '2026-01-01T00:00:01.000Z');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  const img = q<HTMLImageElement>('.ProseMirror img[src*="/api/notes/media"]');
+  await act(async () => void img!.dispatchEvent(new win.Event('load', { bubbles: false })));
+  for (let i = 0; i < 40 && (await noteCache.stats()).images !== 1; i++) await settle(20);
+  await pictureCache.preload('NT-1001');
+  await act(async () => {
+    mediaStore.add('shot.png', new Blob([new Uint8Array(10)], { type: 'image/png' }));
+    mediaStore.markUploaded('shot.png');
+  });
+  await settle(60);
+  const src = () => q<HTMLImageElement>('.ProseMirror img[src*="shot"], .ProseMirror img[src^="blob:"]')?.getAttribute('src') ?? '';
+  assert.match(src(), /^blob:/, 'the kept copy shows');
+  fake.mediaModified.set('NT-1001/shot.png', '2026-02-02T00:00:00.000Z');
+  await click(q('[data-testid="note-info-btn"]'));
+  await click(q('[data-testid="note-info-check"]'));
+  await settle(250);
+  assert.equal(mediaStore.urlFor('shot.png'), null, 'the kept copy is gone');
+  assert.doesNotMatch(src(), /^blob:/, 'the cloud\'s file shows now');
+  await stop();
+});
+
+test('Check on the device that uploaded a file: the file it kept after its own upload does not hide the cloud\'s newer file', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'text\n\n![shot](media/shot.png)');
+    f.media.set('NT-1001/shot.png', 70);
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(150);
+  // this tab uploaded shot.png earlier in the session: it keeps its own copy and shows that
+  await act(async () => {
+    mediaStore.add('shot.png', new Blob([new Uint8Array(10)], { type: 'image/png' }));
+    mediaStore.markUploaded('shot.png');
+  });
+  await settle(60);
+  const src = () => q<HTMLImageElement>('.ProseMirror img[src*="shot"], .ProseMirror img[src^="blob:"]')?.getAttribute('src') ?? '';
+  assert.match(src(), /^blob:/, 'the kept copy is what shows');
+  // another device replaced it: the note's saved time moved
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await click(q('[data-testid="note-info-btn"]'));
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
+  await settle(100);
+  assert.match(src(), /\/api\/notes\/media\?/, 'the cloud\'s file shows now');
+  assert.equal(mediaStore.urlFor('shot.png'), null, 'the kept copy is gone');
+  await stop();
+});
+
+test('Check: a note whose only difference is the saved time (a file was replaced) is swapped in', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'same text');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(120);
+  await click(q('[data-testid="note-info-btn"]'));
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
   await stop();
 });
 
@@ -3083,6 +3538,130 @@ test('cache: edits typed while the cloud check runs are never overwritten (a not
   await stop();
 });
 
+test('Note info > Cloud copy: shows when the note was checked, Check loads a newer cloud copy, and says when nothing is new', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'first version');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(120);
+  await click(q('[data-testid="note-info-btn"]'));
+  const text = () => q('[data-testid="note-info-cloud-text"]')?.textContent ?? '';
+  const check = () => q<HTMLButtonElement>('[data-testid="note-info-check"]')!;
+  assert.match(text(), /^Checked just now$/, 'opening the note compared it with the cloud, so it was just checked');
+  assert.match(check().textContent ?? '', /Check/);
+  // nothing new
+  await click(check());
+  await waitFor(() => /Up to date/.test(text()), 'up to date');
+  assert.match(editorText(), /first version/);
+  // the cloud copy changes elsewhere: Check swaps it in (nothing was typed)
+  fake.notes.get('NT-1001')!.body = 'second version';
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  await click(check());
+  await waitFor(() => /Updated just now/.test(text()), 'updated');
+  assert.match(editorText(), /second version/, 'the newer cloud copy is on screen');
+  assert.ok(q('[data-testid="note-info-cloud"]'), 'the panel stays open');
+  await stop();
+});
+
+test('Note info > Cloud copy: in Edit mode the Check is off; once saved and in Display mode it works', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'first version');
+  });
+  await openCard('Alpha');
+  await typeInEditor('!!');
+  await click(q('[data-testid="note-info-btn"]'));
+  assert.equal(q<HTMLButtonElement>('[data-testid="note-info-check"]')!.disabled, true, 'no Check while editing');
+  assert.match(q('[data-testid="note-info-cloud-text"]')!.textContent ?? '', /Display mode only/);
+  // the palette command in Edit mode says what to do (and is not mistaken for a running save)
+  await pressWindow('Escape');
+  await openFlyout();
+  await click(tid('flyout-quick-actions'));
+  await waitFor(() => tid('command-palette'), 'the palette');
+  await click(await waitFor(() => qa('.cp-item').find((e) => e.querySelector('.cp-label')?.textContent === 'Check for changes'), 'the command'));
+  await waitFor(() => /Switch to Display mode to check for changes/.test(document.body.textContent ?? ''), 'the notice');
+  assert.doesNotMatch(document.body.textContent ?? '', /A save is running/);
+  await pressWindow('s', { ctrl: true });
+  await waitFor(() => pill() === '✓ Saved', 'saved');
+  if (!q('[data-testid="note-info-check"]')) await click(q('[data-testid="note-info-btn"]'));
+  assert.equal(q<HTMLButtonElement>('[data-testid="note-info-check"]')!.disabled, true, 'saved but still in Edit mode: still off');
+  await click(lockBtn()!);
+  await settle(60);
+  if (mode() !== 'display') await click(lockBtn()!);
+  assert.equal(mode(), 'display');
+  fake.notes.get('NT-1001')!.body = 'changed elsewhere';
+  fake.notes.get('NT-1001')!.updated = fake.stamp();
+  if (!q('[data-testid="note-info-check"]')) await click(q('[data-testid="note-info-btn"]'));
+  assert.equal(q<HTMLButtonElement>('[data-testid="note-info-check"]')!.disabled, false, 'Display mode: on');
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Updated just now/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'updated');
+  assert.match(editorText(), /changed elsewhere/);
+  await stop();
+});
+
+test('Note info > Cloud copy: no Check while a Save is running, and the palette command does nothing then', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'first version');
+  });
+  await openCard('Alpha');
+  await typeInEditor('!!');
+  const real = globalThis.fetch;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  let getsWhileSaving = 0;
+  let saving = false;
+  (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) => {
+    if (init?.method === 'PUT' && /\/api\/notes\/NT-1001/.test(String(input))) {
+      saving = true;
+      await gate;
+    }
+    if (saving && (!init?.method || init.method === 'GET') && /\/api\/notes\/NT-1001/.test(String(input))) getsWhileSaving++;
+    return fake.fetch(input, init);
+  };
+  try {
+    await pressWindow('s', { ctrl: true });
+    await click(q('[data-testid="note-info-btn"]'));
+    await waitFor(() => /Saving…/.test(q('[data-testid="note-info-cloud-text"]')?.textContent ?? ''), 'Saving… shown');
+    assert.equal(q<HTMLButtonElement>('[data-testid="note-info-check"]')!.disabled, true);
+    await click(lockBtn()!);
+    await openFlyout();
+    await click(tid('flyout-quick-actions'));
+    await waitFor(() => tid('command-palette'), 'the palette');
+    await click(await waitFor(() => qa('.cp-item').find((e) => e.querySelector('.cp-label')?.textContent === 'Check for changes'), 'the command'));
+    assert.match(document.body.textContent ?? '', /A save is running/, 'the command says why it did nothing');
+    assert.equal(getsWhileSaving, 0, 'no request to the cloud was made');
+  } finally {
+    release();
+    await waitFor(() => pill() === '✓ Saved', 'saved');
+    (globalThis as { fetch: unknown }).fetch = real;
+  }
+  await stop();
+});
+
+test('Note info > Cloud copy: offline and an unreachable cloud say so and change nothing', async () => {
+  await start((f) => {
+    f.seed('Alpha', 'first version');
+  });
+  await openCard('Alpha', { unlock: false });
+  await settle(120);
+  await click(q('[data-testid="note-info-btn"]'));
+  const text = () => q('[data-testid="note-info-cloud-text"]')?.textContent ?? '';
+  fake.getFails = true;
+  await click(q('[data-testid="note-info-check"]'));
+  await waitFor(() => /Cloud not reachable/.test(text()), 'unreachable');
+  fake.getFails = false;
+  const desc = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+  try {
+    await click(q('[data-testid="note-info-check"]'));
+    await waitFor(() => /You are offline/.test(text()), 'offline');
+  } finally {
+    if (desc) Object.defineProperty(navigator, 'onLine', desc);
+    else delete (navigator as unknown as Record<string, unknown>).onLine;
+  }
+  assert.match(editorText(), /first version/);
+  await stop();
+});
+
 test('cache: when the cloud cannot be reached the saved copy still opens, with a notice', async () => {
   await start((f) => {
     f.seed('Alpha', 'first version');
@@ -3126,7 +3705,7 @@ test('cache: a picture that was shown is saved, comes back from the saved copy, 
   // a picture element that finished loading from the cloud
   const real = globalThis.fetch;
   (globalThis as { fetch: unknown }).fetch = async (input: string, init?: RequestInit) =>
-    String(input).includes('/api/notes/media') ? new Response(new Blob([new Uint8Array(500)], { type: 'image/png' }), { status: 200 }) : fake.fetch(input, init);
+    String(input).includes('/api/notes/media?') ? new Response(new Blob([new Uint8Array(500)], { type: 'image/png' }), { status: 200 }) : fake.fetch(input, init);
   const img = document.createElement('img');
   img.setAttribute('src', '/api/notes/media?folder=&id=NT-1001&name=shot.png');
   document.body.append(img);
@@ -3161,6 +3740,38 @@ test('cache: size limit is 300 MB by default, custom up to 999999 MB, nothing be
   await setInput(q<HTMLInputElement>('#set-cachemax-custom')!, '0');
   await keyOn(q<HTMLInputElement>('#set-cachemax-custom')!, 'Enter');
   assert.equal(getSettings().cacheMaxMb, 999999, 'zero: refused');
+  await stop();
+});
+
+test('Aa button: on a big screen Display starts folded, Edit starts open, and each remembers its last choice on this device', async () => {
+  localStorage.removeItem('cn-fmt-desk');
+  await start((f) => {
+    f.seed('Alpha', 'first');
+    f.seed('Beta', 'second');
+  });
+  const open = () => tid('tb-wrap')!.classList.contains('fmt-open');
+  const aa = () => tid('fmt-toggle') as HTMLButtonElement;
+  await openCard('Alpha', { unlock: false });
+  assert.equal(mode(), 'display');
+  assert.ok(aa(), 'the Aa button is there in Display mode');
+  assert.equal(open(), false, 'Display mode starts folded');
+  await click(aa());
+  assert.equal(open(), true, 'Aa opens it in Display mode');
+  await click(lockBtn());
+  await settle(80);
+  assert.equal(mode(), 'edit');
+  assert.equal(open(), true, 'Edit mode starts open');
+  await click(aa());
+  assert.equal(open(), false, 'Aa folds it in Edit mode');
+  // another note: the choices are carried over, each mode with its own
+  await openCard('Beta', { unlock: false });
+  assert.equal(mode(), 'display');
+  assert.equal(open(), true, 'Display mode kept its open choice for the next note');
+  await click(lockBtn());
+  await settle(80);
+  assert.equal(open(), false, 'Edit mode kept its fold for the next note');
+  assert.deepEqual(JSON.parse(localStorage.getItem('cn-fmt-desk') ?? 'null'), { display: true, edit: false }, 'saved on this device');
+  localStorage.removeItem('cn-fmt-desk');
   await stop();
 });
 

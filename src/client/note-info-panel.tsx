@@ -3,6 +3,30 @@ import { formatBytes } from '../shared/media';
 import { wordsLine } from '../shared/note-info';
 import { fmtWhen } from './note-card';
 
+/** What a "Check for changes" found. */
+export type CloudResult = 'same' | 'updated' | 'kept' | 'offline' | 'error' | 'busy';
+
+/** The "Cloud copy" row: when this device last compared the note with the cloud, and the button that does it now. */
+export interface CloudCheck {
+  /** Milliseconds since 1970 of the last comparison in this session; missing = not checked yet. */
+  checkedAt?: number;
+  check: () => Promise<CloudResult>;
+  /** Why a check is not possible right now: a Save is running, or the note is in Edit mode (its text could be half typed). */
+  blocked?: 'saving' | 'editing';
+}
+
+/** "just now", "12 min ago", "3 h ago", "2 days ago". */
+export function agoText(ms: number, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - ms) / 1000));
+  if (s < 45) return 'just now';
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? '1 day ago' : `${d} days ago`;
+}
+
 export interface NoteInfoData {
   id: string;
   title: string;
@@ -21,7 +45,7 @@ export interface NoteInfoData {
 }
 
 /** The ⓘ next to a note's size: the same facts as the hover card, plus the ID with a Copy button, links and folds. */
-export function NoteInfoButton({ info }: { info: () => NoteInfoData }) {
+export function NoteInfoButton({ info, cloud }: { info: () => NoteInfoData; cloud?: CloudCheck }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -44,12 +68,12 @@ export function NoteInfoButton({ info }: { info: () => NoteInfoData }) {
       <button type="button" className="info-btn" data-testid="note-info-btn" aria-label="Note info" aria-expanded={open} title="Note info" onClick={() => setOpen((o) => !o)}>
         ⓘ
       </button>
-      {open && <NoteInfoPanel d={info()} onClose={() => setOpen(false)} />}
+      {open && <NoteInfoPanel d={info()} cloud={cloud} onClose={() => setOpen(false)} />}
     </span>
   );
 }
 
-function NoteInfoPanel({ d, onClose }: { d: NoteInfoData; onClose: () => void }) {
+function NoteInfoPanel({ d, cloud, onClose }: { d: NoteInfoData; cloud?: CloudCheck; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     void navigator.clipboard?.writeText(d.id).then(
@@ -115,6 +139,7 @@ function NoteInfoPanel({ d, onClose }: { d: NoteInfoData; onClose: () => void })
         <span className="fc-k">Last saved</span>
         <span className="fc-v">{fmtWhen(d.updated)}</span>
       </div>
+      {cloud && <CloudCopyRow cloud={cloud} />}
       <div className="fc-row">
         <span className="fc-k">Links to other notes</span>
         <span className="fc-v">{d.linksOut}</span>
@@ -130,5 +155,73 @@ function NoteInfoPanel({ d, onClose }: { d: NoteInfoData; onClose: () => void })
         </div>
       )}
     </div>
+  );
+}
+
+/** How the result of a check reads in the row. "kept" is the only one that needs a second line. */
+const RESULT_TEXT: Record<Exclude<CloudResult, 'kept'>, { text: string; tone: 'ok' | 'err' }> = {
+  updated: { text: 'Updated just now', tone: 'ok' },
+  same: { text: 'Up to date · just now', tone: 'ok' },
+  offline: { text: 'You are offline', tone: 'err' },
+  error: { text: 'Cloud not reachable', tone: 'err' },
+  busy: { text: 'Not possible right now', tone: 'err' },
+};
+
+function CloudCopyRow({ cloud }: { cloud: CloudCheck }) {
+  const [phase, setPhase] = useState<'idle' | 'checking' | CloudResult>('idle');
+  const [, tick] = useState(0);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    const t = window.setInterval(() => tick((n) => n + 1), 30_000); // "12 min ago" keeps counting while the panel is open
+    return () => {
+      gone.current = true;
+      window.clearInterval(t);
+    };
+  }, []);
+  // A result fades back to "Checked …" after a few seconds; the kept-text warning stays until the next check.
+  useEffect(() => {
+    if (phase === 'idle' || phase === 'checking' || phase === 'kept') return;
+    const t = window.setTimeout(() => setPhase('idle'), 4000);
+    return () => window.clearTimeout(t);
+  }, [phase]);
+  const run = async () => {
+    if (phase === 'checking' || cloud.blocked) return;
+    setPhase('checking');
+    const r = await cloud.check();
+    if (!gone.current) setPhase(r);
+  };
+  const res = phase !== 'idle' && phase !== 'checking' && phase !== 'kept' ? RESULT_TEXT[phase] : undefined;
+  const blockText = cloud.blocked === 'saving' ? 'Saving…' : cloud.blocked === 'editing' ? 'Display mode only' : '';
+  const text = blockText ? blockText : phase === 'checking' ? 'Checking…' : res ? res.text : cloud.checkedAt === undefined ? 'Not checked yet' : `Checked ${agoText(cloud.checkedAt)}`;
+  return (
+    <>
+      <div className="fc-row ni-cloud" data-testid="note-info-cloud">
+        <span className="fc-k">Cloud copy</span>
+        <span className="fc-v">
+          <span className={`ni-cloud-text${res ? ` ${res.tone}` : ''}`} data-testid="note-info-cloud-text" aria-live="polite">
+            {text}
+          </span>{' '}
+          <button type="button" className="bar-btn ni-copy ni-check" data-testid="note-info-check" disabled={phase === 'checking' || !!cloud.blocked} onClick={() => void run()}>
+            {phase === 'checking' ? <i className="ni-spin" aria-hidden="true" /> : <RefreshIcon />}
+            Check
+          </button>
+        </span>
+      </div>
+      {phase === 'kept' && (
+        <div className="ni-cloud-note" data-testid="note-info-cloud-kept">
+          A newer version exists. Your text was kept: copy it, then use Reload note.
+        </div>
+      )}
+    </>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 12a8 8 0 1 1-2.3-5.6" />
+      <path d="M20 4v5h-5" />
+    </svg>
   );
 }

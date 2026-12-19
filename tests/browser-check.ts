@@ -2033,6 +2033,7 @@ ok('trash view');
   await p5.waitForSelector('.cn-tip', { state: 'hidden' });
   assert.match((await copy.getAttribute('title')) ?? '', /Copy a link/, 'the title is back after the mouse leaves');
   // a keyboard shortcut in the hint is shown as keys
+  if (!(await p5.locator('.ribbon:not(.ribbon-table)').first().isVisible())) await p5.getByTestId('fmt-toggle').click(); // the toolbar starts folded in Display mode
   const edit = p5.locator('[aria-label="Bold"]').first();
   if (await edit.count()) {
     await edit.hover();
@@ -2259,6 +2260,71 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
     await pg.close();
   }
   ok('note hover card and Note info panel in all three themes');
+}
+
+// Note info > Cloud copy row: a small Check button like Copy, the result in the row, in all three themes, wide and phone
+{
+  const cid = fake.seed('Cloud copy note', 'first version of the text', { folder: 'Folds' });
+  for (const theme of THEME_IDS) {
+    for (const [label, w, h] of [['desktop', 1200, 760], ['phone 390', 390, 760]] as const) {
+      fake.notes.get(cid)!.body = 'first version of the text';
+      fake.notes.get(cid)!.updated = fake.stamp();
+      const pg = await themedPage(theme, 1200, h);
+      pg.on('dialog', (d) => void d.accept());
+      await pg.locator('.tree-name', { hasText: /^Folds$/ }).first().click();
+      await pg.locator('button.card-note', { hasText: 'Cloud copy note' }).first().click();
+      await pg.waitForSelector('.ProseMirror');
+      if (w < 1200) await pg.setViewportSize({ width: w, height: h }); // the note stays open; the panel is opened at phone width
+      await pg.getByTestId('note-info-btn').click();
+      const panel = pg.getByTestId('note-info');
+      await panel.waitFor();
+      const txt = pg.getByTestId('note-info-cloud-text');
+      assert.equal(((await txt.textContent()) ?? '').trim(), 'Checked just now', `${theme} ${label}: opening the note counted as a check`);
+      // the Check button looks like the Copy button (same fill, border and size class)
+      const look = (id: string) => pg.getByTestId(id).evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor}|${c.borderTopColor}|${c.borderTopWidth}|${c.borderRadius}`; });
+      const copyLook = await pg.locator('.ni-copy', { hasText: 'Copy' }).first().evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor}|${c.borderTopColor}|${c.borderTopWidth}|${c.borderRadius}`; });
+      assert.equal(await look('note-info-check'), copyLook, `${theme} ${label}: Check is styled like Copy`);
+      await panel.screenshot({ path: `${shots}/cloud-row-normal-${theme}-${label.replace(' ', '')}.png` });
+      // nothing new
+      await pg.getByTestId('note-info-check').click();
+      await pg.getByText('Up to date · just now').waitFor({ timeout: 4000 });
+      // a newer cloud copy loads in (nothing typed)
+      fake.notes.get(cid)!.body = 'second version with pictures';
+      fake.notes.get(cid)!.updated = fake.stamp();
+      await pg.getByTestId('note-info-check').click();
+      await pg.getByText('Updated just now').waitFor({ timeout: 4000 });
+      assert.match((await pg.locator('.ProseMirror').textContent()) ?? '', /second version with pictures/, `${theme} ${label}: newer copy shown`);
+      await panel.screenshot({ path: `${shots}/cloud-row-updated-${theme}-${label.replace(' ', '')}.png` });
+      // the row stays inside the panel and the panel inside the window
+      const fits = await panel.evaluate((e) => { const r = e.getBoundingClientRect(); return { right: r.right <= window.innerWidth + 1, left: r.left >= -1, over: e.scrollWidth <= e.clientWidth + 1 }; });
+      assert.ok(fits.right && fits.left && fits.over, `${theme} ${label}: the panel fits (${JSON.stringify(fits)})`);
+      await pg.close();
+    }
+  }
+  ok('Note info > Cloud copy row and Check button in all three themes (wide and phone)');
+}
+
+// Settings > PWA > This app: address box, Copy and Running as, in all three themes, wide and phone
+{
+  for (const theme of THEME_IDS) {
+    for (const [label, w, h] of [['desktop', 1200, 760], ['phone 390', 390, 800]] as const) {
+      const pg = await themedPage(theme, w, h);
+      await pg.keyboard.press('Control+k');
+      await pg.keyboard.type('open settings');
+      await pg.getByTestId('command-palette').locator('.cp-item.sel', { hasText: /settings/i }).waitFor();
+      await pg.keyboard.press('Enter');
+      await pg.getByRole('button', { name: /^PWA/ }).click();
+      const box = pg.getByTestId('this-app-box');
+      await box.waitFor();
+      assert.equal(((await pg.getByTestId('app-address').textContent()) ?? '').trim(), `http://localhost:${port}`, `${theme} ${label}: the address is shown`);
+      assert.equal(((await pg.getByTestId('app-mode').textContent()) ?? '').trim(), 'Browser tab', `${theme} ${label}: running in a browser tab`);
+      const fits = await box.evaluate((e) => { const r = e.getBoundingClientRect(); const a = e.querySelector('[data-testid="app-address"]') as HTMLElement; return r.right <= window.innerWidth + 1 && a.scrollWidth <= a.clientWidth + 1; });
+      assert.ok(fits, `${theme} ${label}: the address box fits`);
+      await box.screenshot({ path: `${shots}/this-app-box-${theme}-${label.replace(' ', '')}.png` });
+      await pg.close();
+    }
+  }
+  ok('Settings > PWA > This app box in all three themes (wide and phone)');
 }
 
 // milestones 2-4: loading skeleton + empty state, Undo toast for Trash, the ? shortcuts sheet, in all three themes
@@ -2604,7 +2670,7 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
   ok('Settings > Templates: add, edit, reorder, delete, on/off and reset, in all three themes');
 }
 
-// responsive R1: on a phone the formatting toolbar is folded behind "Aa"; nothing makes the page scroll sideways
+// responsive R1: on a phone the formatting toolbar is folded behind the Format button; nothing makes the page scroll sideways
 {
   for (const theme of THEME_IDS) {
     const pg = await themedPage(theme, 390, 844);
@@ -2612,8 +2678,17 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
     await pg.waitForSelector('button.card-note');
     await pg.locator('button.card-note').first().click();
     await pg.waitForSelector('.ProseMirror');
-    assert.equal(await pg.getByTestId('fmt-toggle').count(), 0, 'Display mode: no formatting button');
+    await pg.getByTestId('fmt-toggle').waitFor();
     assert.equal(await pg.locator('.ribbon:not(.ribbon-table)').first().isVisible(), false, 'Display mode: toolbar folded away');
+    await pg.getByTestId('fmt-toggle').click();
+    assert.equal(await pg.locator('.ribbon:not(.ribbon-table)').first().isVisible(), true, 'Display mode: Aa opens the toolbar');
+    await pg.getByTestId('fmt-toggle').click();
+    assert.equal(await pg.locator('.ribbon:not(.ribbon-table)').first().isVisible(), false, 'Display mode: Aa folds it again');
+    // the "← Notes" and Format button text sits level with the other buttons (it sat higher)
+    const mid = (sel: string) => pg.locator(sel).first().evaluate((b) => { const r = b.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(b); const t = g.getBoundingClientRect(); return t.top + t.height / 2 - (r.top + r.height / 2); });
+    const ref = await mid('.mode-btn');
+    assert.ok(Math.abs((await mid('.back-btn')) - ref) < 1.6, 'the Notes button text is centred like the others');
+    assert.ok(Math.abs((await mid('.fmt-toggle')) - ref) < 1.6, 'the Aa button text is centred like the others');
     await pg.keyboard.press('Control+Shift+L'); // Edit mode
     await pg.getByTestId('fmt-toggle').waitFor();
     assert.equal(await pg.locator('.ribbon:not(.ribbon-table)').first().isVisible(), false, 'Edit mode starts folded');
@@ -2657,11 +2732,24 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
     await wide.waitForSelector('button.card-note');
     await wide.locator('button.card-note').first().click();
     await wide.waitForSelector('.ProseMirror');
-    assert.equal(await wide.locator('.ribbon:not(.ribbon-table)').first().isVisible(), true, 'a big screen always shows the toolbar');
-    assert.equal(await wide.getByTestId('fmt-toggle').count() === 0 || !(await wide.getByTestId('fmt-toggle').isVisible()), true, 'and has no Aa button');
+    const rib = () => wide.locator('.ribbon:not(.ribbon-table)').first().isVisible();
+    assert.equal(await rib(), false, 'a big screen: Display mode starts folded');
+    await wide.getByTestId('fmt-toggle').click();
+    assert.equal(await rib(), true, 'a big screen: Aa opens it in Display mode');
+    await wide.keyboard.press('Control+Shift+L'); // Edit mode
+    await wide.waitForTimeout(300);
+    assert.equal(await rib(), true, 'a big screen: Edit mode starts open');
+    await wide.getByTestId('fmt-toggle').click();
+    assert.equal(await rib(), false, 'a big screen: Aa folds it in Edit mode');
+    await wide.reload();
+    await wide.waitForSelector('.ProseMirror').catch(async () => { await wide.locator('button.card-note').first().click(); await wide.waitForSelector('.ProseMirror'); });
+    assert.equal(await rib(), true, 'a big screen: Display mode remembers its own choice (open) after a reload, on this device');
+    await wide.keyboard.press('Control+Shift+L');
+    await wide.waitForTimeout(300);
+    assert.equal(await rib(), false, 'and Edit mode remembers the fold');
     await wide.close();
   }
-  ok('phone: formatting toolbar folded behind Aa, big screen unchanged, in all three themes');
+  ok('formatting toolbar folded behind Aa (phone and big screen, Display and Edit), alignment, in all three themes');
 }
 
 // responsive R2: a touch screen: holding a finger shows the hint or card, a tap still opens, big tap targets, no zoom-in on a box
@@ -3073,7 +3161,10 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
       await blur();
       await pg.keyboard.press('Control+Shift+L');
       await fits('a note in Edit mode');
-      if (await pg.getByTestId('fmt-toggle').isVisible()) { await pg.getByTestId('fmt-toggle').click(); await fits('the open toolbar'); await pg.getByTestId('fmt-toggle').click(); }
+      const wasOpen = await pg.locator('.ribbon:not(.ribbon-table)').first().isVisible();
+      if (!wasOpen) await pg.getByTestId('fmt-toggle').click();
+      await fits('the open toolbar');
+      if (!wasOpen) await pg.getByTestId('fmt-toggle').click();
       await blur();
       await pg.keyboard.press('Control+k');
       await pg.getByTestId('command-palette').waitFor();

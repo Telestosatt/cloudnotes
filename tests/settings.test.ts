@@ -67,6 +67,11 @@ test('recent days: 7 by default, any whole number of days from 1 to 365, bad val
   assert.deepEqual([DEFAULT_SETTINGS.cacheOpenedDays, DEFAULT_SETTINGS.cacheSavedDays, DEFAULT_SETTINGS.cacheMaxMb], [14, 7, 300]);
   assert.equal(sanitizeSettings({ cacheMaxMb: 999999 }).cacheMaxMb, 999999);
   for (const bad of [0, 1_000_000, 2.5, '300', null]) assert.equal(sanitizeSettings({ cacheMaxMb: bad }).cacheMaxMb, 300);
+  // the biggest picture the cache keeps: 25 MB by default, any whole number from 1 to 100
+  assert.equal(DEFAULT_SETTINGS.cachePictureMb, 25);
+  assert.equal(sanitizeSettings({ cachePictureMb: 100 }).cachePictureMb, 100);
+  assert.equal(sanitizeSettings({ cachePictureMb: 1 }).cachePictureMb, 1);
+  for (const bad of [0, 101, 2.5, '25', null]) assert.equal(sanitizeSettings({ cachePictureMb: bad }).cachePictureMb, 25);
   assert.equal(sanitizeSettings({ cacheOpenedDays: 30, cacheSavedDays: 3 }).cacheOpenedDays, 30);
   assert.equal(sanitizeSettings({ cacheSavedDays: 366 }).cacheSavedDays, 7);
 });

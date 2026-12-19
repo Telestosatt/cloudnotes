@@ -87,7 +87,7 @@ async function main() {
   await test('parseMediaUrl only accepts our picture requests (not downloads, not other URLs)', async () => {
     const base = 'http://localhost';
     (globalThis as { window?: unknown }).window = { location: new URL(base) };
-    assert.deepEqual(parseMediaUrl('/api/notes/media?folder=A%2FB&id=NT-1&name=a%20b.png&bundle=x'), { folder: 'A/B', id: 'NT-1', file: 'a b.png' });
+    assert.deepEqual(parseMediaUrl('/api/notes/media?folder=A%2FB&id=NT-1&name=a%20b.png&bundle=x'), { folder: 'A/B', id: 'NT-1', file: 'a b.png', bundle: 'x' });
     assert.equal(parseMediaUrl('/api/notes/media?folder=&id=NT-1&name=a.png&download=1'), null);
     assert.equal(parseMediaUrl('https://evil.test/api/notes/media?id=NT-1&name=a.png'), null);
     assert.equal(parseMediaUrl('blob:http://localhost/abc'), null);

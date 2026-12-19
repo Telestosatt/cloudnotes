@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { formatBytes } from '../../shared/media';
-import { DEFAULT_SETTINGS, RECENT_DAY_CHOICES, RESUME_AWAY_CHOICES, CACHE_MB_MAX, updateSettings, useSettings, type Settings } from '../settings';
+import { DEFAULT_SETTINGS, RECENT_DAY_CHOICES, RESUME_AWAY_CHOICES, CACHE_MB_MAX, CACHE_PICTURE_MB_MAX, updateSettings, useSettings, type Settings } from '../settings';
 import { useStorageSource } from '../storage-source';
 import { storageOverview } from '../../shared/storage-overview';
 import { indexedText } from '../use-search-index';
@@ -178,6 +178,7 @@ export function IndexCacheTab() {
         <DaysSetting id="set-cacheopened" field="cacheOpenedDays" label="Keep notes I opened for" hint="Counted from the last time you opened the note." />
         <DaysSetting id="set-cachesaved" field="cacheSavedDays" label="Keep notes I saved for" hint="Counted from the last time the note was saved." />
         <CacheLimitSetting />
+        <PictureLimitSetting />
         <p className="hint">Only pictures you actually looked at are saved, never a whole note's pictures in advance, and never audio, video or other files. Pictures follow their note: they stay as long as the note does.</p>
         <div className="setting-row">
           <div className="setting-text">
@@ -249,6 +250,62 @@ function CacheLimitSetting() {
         {custom && (
           <span className="mb-custom">
             <input id="set-cachemax-custom" type="number" inputMode="numeric" min={1} max={CACHE_MB_MAX} step={1} value={draft} aria-label="Size limit in MB" onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} /> MB
+          </span>
+        )}
+      </div>
+    </SettingRow>
+  );
+}
+
+/** The biggest single picture the cache keeps: 25 MB (default) or a number of MB typed by the owner (1 to 100). */
+function PictureLimitSetting() {
+  const s = useSettings();
+  const preset = s.cachePictureMb === DEFAULT_SETTINGS.cachePictureMb;
+  const [custom, setCustom] = useState(!preset);
+  const effective = Math.min(s.cachePictureMb, Math.floor(s.cacheMaxMb / 2));
+  const [draft, setDraft] = useState(String(s.cachePictureMb));
+  useEffect(() => setDraft(String(s.cachePictureMb)), [s.cachePictureMb]);
+  const commit = () => {
+    const n = Number(draft.trim());
+    if (Number.isInteger(n) && n >= 1 && n <= CACHE_PICTURE_MB_MAX) updateSettings({ cachePictureMb: n });
+    else setDraft(String(s.cachePictureMb));
+  };
+  return (
+    <SettingRow
+      id="set-cachepic"
+      label="Largest picture to keep"
+      hint="A picture bigger than this is shown from the cloud each time and is not saved here."
+      info={
+        <>
+          <p>
+            Whatever you choose, the app never saves a picture that is bigger than <b>half of the Size limit</b> above, because one picture should not use up the whole space. This rule is built in and cannot be changed.
+          </p>
+          <p>
+            With your Size limit of {s.cacheMaxMb} MB and this setting, the biggest picture that is really saved is <b>{effective} MB</b>
+            {effective < s.cachePictureMb ? ' (the half-limit rule is the smaller one)' : ''}.
+          </p>
+          <p>Pictures already saved are not removed when you lower this. A change applies to pictures you look at from now on. The choice can be 1 to {CACHE_PICTURE_MB_MAX} MB.</p>
+        </>
+      }
+    >
+      <div className="mb-choice">
+        <select
+          id="set-cachepic"
+          value={custom ? 'custom' : String(s.cachePictureMb)}
+          onChange={(e) => {
+            if (e.target.value === 'custom') setCustom(true);
+            else {
+              setCustom(false);
+              updateSettings({ cachePictureMb: DEFAULT_SETTINGS.cachePictureMb });
+            }
+          }}
+        >
+          <option value={DEFAULT_SETTINGS.cachePictureMb}>{DEFAULT_SETTINGS.cachePictureMb} MB (default)</option>
+          <option value="custom">Custom size</option>
+        </select>
+        {custom && (
+          <span className="mb-custom">
+            <input id="set-cachepic-custom" type="number" inputMode="numeric" min={1} max={CACHE_PICTURE_MB_MAX} step={1} value={draft} aria-label="Largest picture in MB" onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} /> MB
           </span>
         )}
       </div>

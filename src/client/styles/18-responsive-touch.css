@@ -1,11 +1,13 @@
 /* ==========================================================================
    Responsive R1: small screens (phones, and anything short) give the note the room.
-   The formatting toolbar is folded behind an "Aa" button; buttons that cannot be used right now are not shown.
+   The formatting toolbar is folded behind the Format button (icon only here); buttons that cannot be used right now are not shown.
    ========================================================================== */
-.fmt-toggle { display: none; }
+.fmt-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.fmt-toggle .mode-ico { margin: 0; }
+.back-btn { align-items: center; justify-content: center; } /* the text sat higher than in the other buttons */
+.tb-wrap:not(.fmt-open) > .ribbon:not(.ribbon-table) { display: none; } /* folded behind the Format button (Display mode starts folded, on every screen) */
 @media (max-width: 680px), ((max-height: 500px) and (pointer: coarse)) {
-  .fmt-toggle { display: inline-flex; }
-  .tb-wrap:not(.fmt-open) > .ribbon:not(.ribbon-table) { display: none; }
+  .fmt-toggle-label { display: none; } /* no room for the word: the icon alone */
   .editor-bar { padding: 0.3rem 0.6rem; gap: 0.35rem; }
   .editor-bar .group { gap: 0.3rem; }
   .jump-back:disabled,
@@ -55,11 +57,6 @@
   .listpane { width: 260px; }
   .gs-backdrop { padding-top: 4vh; }
   .modal { padding: 1rem; }
-}
-
-/* Responsive R4: a touch screen in Display mode has nothing to format, so the toolbar does not take the room */
-@media (pointer: coarse) {
-  .tb-wrap.is-locked > .ribbon:not(.ribbon-table) { display: none; }
 }
 
 /* Responsive R4: pop-ups from the toolbar become a sheet along the bottom of a phone screen instead of running off its side */

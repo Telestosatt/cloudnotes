@@ -256,3 +256,12 @@ html[data-status-bar='off'] .statusbar {
   font-size: 0.78rem;
   color: var(--text-secondary);
 }
+
+/* Settings > PWA > This app: the two rows keep label left and value / button right on a phone too (other settings rows stack there) */
+@media (max-width: 560px) {
+  .this-app .setting-row { flex-direction: row; align-items: center; gap: 1rem; }
+  .this-app .setting-control { max-width: 55%; }
+}
+/* Settings > PWA > This app */
+.app-address { margin: 0.1rem 0 0.7rem; padding: 0.4rem 0.65rem; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-surface); font-size: 0.85rem; overflow-wrap: anywhere; user-select: all; }
+.app-mode { color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }

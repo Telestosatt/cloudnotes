@@ -395,9 +395,19 @@ export const api = {
     throw last instanceof Error ? last : new Error('The connection was lost.');
   },
 
-  /** Where the browser can play a media file of a saved note from (the Worker streams it from the cloud storage). */
-  mediaUrl: (folder: string, id: string, name: string, download = false, bundle?: string) =>
-    `/api/notes/media?folder=${encodeURIComponent(folder)}&id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}${download ? '&download=1' : ''}${bundle ? `&bundle=${encodeURIComponent(bundle)}` : ''}`,
+  /**
+   * Where the browser can play a media file of a saved note from (the Worker streams it from the cloud storage). `version` (the note's saved
+   * time) is only there to change the address after the note was saved: the browser keeps a file for an hour by its address,
+   * so a file replaced under its old name (picture, video, audio, PDF or attachment) would otherwise keep showing the old one.
+   */
+  mediaUrl: (folder: string, id: string, name: string, download = false, bundle?: string, version?: string) =>
+    `/api/notes/media?folder=${encodeURIComponent(folder)}&id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}${download ? '&download=1' : ''}${bundle ? `&bundle=${encodeURIComponent(bundle)}` : ''}${version ? `&v=${encodeURIComponent(version)}` : ''}`,
+
+  /** The files in a note's media folder with the size and time the storage reports (to tell whether a saved picture is still current). */
+  mediaList: (folder: string, id: string, bundle?: string) =>
+    req<{ files: { name: string; size: number | null; modified: string | null }[] }>(
+      `/api/notes/media-list?folder=${encodeURIComponent(folder)}&id=${encodeURIComponent(id)}${bundle ? `&bundle=${encodeURIComponent(bundle)}` : ''}`,
+    ),
 
   /** Stores a media file in the note's .note/media/ folder. Only the new file is sent; note.md is saved separately. */
   uploadMedia: async (folder: string, id: string, name: string, data: Blob, opts: { partMb?: number; singleMb?: number; limits?: MediaLimits; onProgress?: (sentBytes: number) => void; signal?: AbortSignal } = {}): Promise<{ name: string; size: number }> => {

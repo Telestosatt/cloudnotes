@@ -176,6 +176,8 @@ export interface Settings {
   cacheSavedDays: number;
   /** Browser cache: most space (MB) the saved notes and pictures may use; the oldest go first. */
   cacheMaxMb: number;
+  /** Browser cache: the biggest single picture (MB) that is saved; a bigger one loads from the cloud each time. Never more than half of the size limit. */
+  cachePictureMb: number;
 
   // ----- PDF export (defaults for the export window; a single export can differ without changing these) -----
   /** Ask which details to include every time PDF is clicked. When off, the defaults below are used straight away. */
@@ -256,6 +258,7 @@ export const DEFAULT_SETTINGS: Settings = {
   cacheOpenedDays: 14,
   cacheSavedDays: 7,
   cacheMaxMb: 300,
+  cachePictureMb: 25,
   pdfAsk: true,
   pdfId: false,
   pdfPath: false,
@@ -288,6 +291,7 @@ export const EDITOR_SIZES = [14, 15, 16, 17, 18, 20, 22] as const;
 export const RESUME_AWAY_CHOICES = [1, 5, 10, 30, 60, 180, 1440] as const;
 export const RECENT_DAY_CHOICES = [1, 3, 7, 14, 30] as const;
 export const CACHE_MB_MAX = 999_999;
+export const CACHE_PICTURE_MB_MAX = 100;
 export const AUTOSAVE_CHOICES = [0, 30, 60, 120, 300] as const;
 
 const oneOf = <T extends string | number>(v: unknown, allowed: readonly T[], fallback: T): T =>
@@ -370,6 +374,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     cacheOpenedDays: typeof r.cacheOpenedDays === 'number' && Number.isInteger(r.cacheOpenedDays) && r.cacheOpenedDays >= 1 && r.cacheOpenedDays <= 365 ? r.cacheOpenedDays : d.cacheOpenedDays,
     cacheSavedDays: typeof r.cacheSavedDays === 'number' && Number.isInteger(r.cacheSavedDays) && r.cacheSavedDays >= 1 && r.cacheSavedDays <= 365 ? r.cacheSavedDays : d.cacheSavedDays,
     cacheMaxMb: typeof r.cacheMaxMb === 'number' && Number.isInteger(r.cacheMaxMb) && r.cacheMaxMb >= 1 && r.cacheMaxMb <= CACHE_MB_MAX ? r.cacheMaxMb : d.cacheMaxMb,
+    cachePictureMb: typeof r.cachePictureMb === 'number' && Number.isInteger(r.cachePictureMb) && r.cachePictureMb >= 1 && r.cachePictureMb <= CACHE_PICTURE_MB_MAX ? r.cachePictureMb : d.cachePictureMb,
 
     sidebarWidth: oneOf(r.sidebarWidth, ['narrow', 'standard', 'wide'] as const, d.sidebarWidth),
     listWidth: oneOf(r.listWidth, ['narrow', 'standard', 'wide'] as const, d.listWidth),

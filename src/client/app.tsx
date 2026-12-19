@@ -5,7 +5,7 @@ import { DEFAULT_FORMAT, type LinkNote, type NoteRef } from './editing';
 import { applyUpdate, installApp, onUpdateReady, useCanInstall } from './pwa';
 import { RichEditor, type DocHeading, type RichEditorHandle, type RichState } from './rich-editor';
 import { canonicalMarkdown, type BookmarkEntry } from './richtext';
-import { AppLockIcon, ChevronLeftIcon, EmptyClockIcon, EmptyNotesIcon, EmptySearchIcon, EmptyStarIcon, EyeIcon, FolderIcon, PencilIcon, PowerIcon, RefreshIcon } from './icons';
+import { AppLockIcon, ChevronLeftIcon, EmptyClockIcon, EmptyNotesIcon, EmptySearchIcon, EmptyStarIcon, EyeIcon, FolderIcon, PencilIcon, PowerIcon, RefreshIcon, TextSizeIcon } from './icons';
 import { TrashDetail, TrashList, useTrash } from './trash-view';
 import { textStats, type ParaAlign } from './markdown';
 import { getMediaLimits, loadMediaLimits, mediaStore } from './media';
@@ -20,7 +20,7 @@ import { extractLinkIds, type InternalTarget } from '../shared/links';
 import { folderStats } from '../shared/folder-size';
 import { setFolderCardSource } from './folder-card';
 import { setNoteCardSource } from './note-card';
-import { NoteInfoButton } from './note-info-panel';
+import { NoteInfoButton, type CloudResult } from './note-info-panel';
 import { setStorageSource } from './storage-source';
 import { CommandPalette, type PaletteAction } from './command-palette';
 import { SyncChip } from './sync-status';
@@ -59,12 +59,29 @@ import { fmtDateTime, fmtDay, mergeIndex, parentOf, remap, snippetOf, type ListV
 import { FolderRows, FoldersFlyout, RootRow, StarIcon, useFolderTree } from './folder-nav';
 import { GlobalSearch, HitLines } from './global-search';
 import { MoveDialog, NameDialog, PdfChoice, PdfExportDialog, pdfDefaults } from './dialogs';
+import { readFmtDesk, writeFmtDesk, useCompactScreen, type FmtDesk } from './fmt-toolbar-state';
 
 type AuthState = 'checking' | 'signed_out' | 'signed_in' | 'unreachable';
 
 // ---------------------------------------------------------------------------
 // Workspace: folder tree | note list | note editor
 // ---------------------------------------------------------------------------
+/** What the "Check for changes" command says in a notice (the Note info row has its own wording). "kept" shows the "changed somewhere else" notice instead. */
+const CLOUD_NOTICE: Record<'updated' | 'same' | 'kept' | 'offline' | 'error' | 'busy', Notice | null> = {
+  updated: { kind: 'ok', text: 'Updated from the cloud.' },
+  same: { kind: 'ok', text: 'Already up to date.' },
+  kept: null,
+  busy: null, // the reason differs (see BUSY_NOTICE)
+  offline: { kind: 'err', text: 'You are offline. Try again when the connection is back.' },
+  error: { kind: 'err', text: 'The cloud could not be reached. Try again in a moment.' },
+};
+
+/** Why Check for changes did nothing: a Save is running, or the note is in Edit mode. */
+const BUSY_NOTICE: Record<'saving' | 'editing', Notice> = {
+  saving: { kind: 'err', text: 'A save is running. Check for changes when it is done.' },
+  editing: { kind: 'err', text: 'Switch to Display mode to check for changes.' },
+};
+
 interface Notice {
   kind: 'ok' | 'err';
   text: string;
@@ -215,8 +232,11 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'editor'>('list');
-  /** Small screens only: the formatting toolbar is folded away until asked for (it is always shown on a big screen). */
+  /** Small screens: the formatting toolbar is folded away until asked for (the Aa button); it starts folded on every screen size in Display mode. */
   const [fmtOpen, setFmtOpen] = useState(false);
+  /** Big screens: the Aa button folds and opens the toolbar, and each mode (Display / Edit) remembers the last choice on this device. */
+  const [fmtDesk, setFmtDesk] = useState<FmtDesk>(readFmtDesk);
+  const compact = useCompactScreen();
   const [busy, setBusy] = useState(false);
   const [focusTitle, setFocusTitle] = useState(0);
   const [opening, setOpening] = useState<string | null>(null); // id of the note being loaded
@@ -324,12 +344,27 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     if (added.length) rt.current?.insertMedia(added, at);
     if (skipped.length) setNotice({ kind: 'err', text: `Not added: ${skipped.join(', ')}.` });
   };
+  // Files uploaded over a same-name file of the saved note whose note save is still due. Kept as state too, so Save stays available
+  // when that save failed (the text alone would then look unchanged).
+  const [replacedState, setReplacedState] = useState<{ id: string; files: string[] } | null>(null);
+  const replacedMedia = useRef<{ id: string; files: string[] } | null>(null);
+  const setReplaced = (v: { id: string; files: string[] } | null) => {
+    replacedMedia.current = v;
+    setReplacedState(v);
+  };
   const edited =
     !!editor &&
-    (editor.title !== editor.note.title || editor.body !== editor.note.body || editor.starred !== editor.note.starred || editor.titleAlign !== (editor.note.titleAlign ?? 'left') || mediaPending > 0);
+    (editor.title !== editor.note.title || editor.body !== editor.note.body || editor.starred !== editor.note.starred || editor.titleAlign !== (editor.note.titleAlign ?? 'left') || mediaPending > 0 || (replacedState?.id === editor.note.id && replacedState.files.length > 0));
   // Anything that still needs a Save. While true, Move and Trash are disabled.
   const unsaved = isDraft || edited;
   const locked = !!editor && !editor.draft && !!editor.readLock;
+  const fmtShown = compact ? fmtOpen : locked ? fmtDesk.display : fmtDesk.edit;
+  const toggleFmt = () => {
+    if (compact) setFmtOpen((o) => !o);
+    else setFmtDesk((d) => writeFmtDesk(locked ? { ...d, display: !d.display } : { ...d, edit: !d.edit }));
+  };
+  // Check for changes needs a calm note: not while a Save is running, and not in Edit mode (text may be half typed; Display mode is where it is safe).
+  const checkBlock: 'saving' | 'editing' | null = saveState === 'saving' ? 'saving' : editor && !editor.draft && !locked ? 'editing' : null;
   const readOnly = locked || !!opening;
   const canFormat = !readOnly;
   const canFormatRef = useRef(canFormat);
@@ -417,7 +452,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
       created: cur.note.created,
       updated: cur.note.updated,
       captionAlign: settingsRef.current.captionAlign,
-      mediaSrc: (file) => mediaStore.urlFor(file) ?? (cur.draft ? '' : (pictureCache.urlFor(cur.note.id, file) ?? api.mediaUrl(cur.note.folder, cur.note.id, file, false, cur.note.bundle))),
+      mediaSrc: (file) => mediaStore.urlFor(file) ?? (cur.draft ? '' : (pictureCache.urlFor(cur.note.id, file) ?? api.mediaUrl(cur.note.folder, cur.note.id, file, false, cur.note.bundle, cur.note.updated))),
     }).catch(() => setNotice({ kind: 'err', text: 'Could not prepare the PDF.' }));
   }
   const stepFind = (dir: 1 | -1) => {
@@ -549,22 +584,47 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     api.markOpened(id).catch(() => undefined);
   }
 
+  /** When this device last compared a note with the cloud copy (the "Cloud copy" row in Note info). Kept for this session only. */
+  const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
+  const markChecked = (id: string) => setCheckedAt((c) => ({ ...c, [id]: Date.now() }));
+
+  /**
+   * The cloud copy of a note was read. A note that is on screen is swapped for it only if it changed and nothing was typed meanwhile;
+   * with typed text the note stays and the "changed somewhere else" notice appears instead.
+   */
+  function applyCloudCopy(shown: NoteFull, fresh: NoteFull): 'same' | 'updated' | 'kept' {
+    if (fresh.updated === shown.updated && fresh.title === shown.title && fresh.body === shown.body) return 'same';
+    const cur = editorRef.current;
+    if (!cur || cur.note.id !== shown.id) return 'same';
+    const untouched = cur.title === shown.title && cur.body === shown.body && cur.starred === shown.starred && cur.titleAlign === (shown.titleAlign ?? 'left') && mediaStore.pendingFor(cur.body).length === 0;
+    if (untouched) {
+      mediaStore.dropUploaded(); // the cloud's files win over the copies this tab kept after its own uploads
+      setEditor((prev) => (prev && prev.note.id === shown.id ? { ...fromNote(fresh), readLock: prev.readLock } : prev));
+      setHistoryEpoch((n) => n + 1);
+      return 'updated';
+    }
+    setNotice({ kind: 'err', text: 'This note was changed somewhere else while you were editing. Reload it before saving.', action: { label: 'Reload note', run: () => void reloadActive() } });
+    return 'kept';
+  }
+
+  /**
+   * The cloud copy of a note is newer than the one shown: the saved pictures of that note are compared with the cloud's files (size and
+   * time), and only those that changed are downloaded again, so a file replaced under its old name shows its new picture.
+   */
+  async function refreshReplacedPictures(shown: NoteFull, fresh: NoteFull, always = false): Promise<number> {
+    if (!always && fresh.updated === shown.updated) return 0;
+    return pictureCache.refreshChanged(fresh.id, fresh.folder, fresh.bundle, fresh.updated);
+  }
+
   /** After a note was shown from the saved copy: read the real one and swap it in only if it changed and nothing was typed meanwhile. */
   async function refreshFromCloud(s: NoteSummary, shown: NoteFull) {
     try {
       const r = await api.getNote(s.folder, s.id, shown.bundle ?? bundleGuess(s.id, s.title));
       void noteCache.put(r.note, { opened: true });
       sidx.upsert(r.note);
-      if (r.note.updated === shown.updated && r.note.title === shown.title && r.note.body === shown.body) return;
-      const cur = editorRef.current;
-      if (!cur || cur.note.id !== s.id) return;
-      const untouched = cur.title === shown.title && cur.body === shown.body && cur.starred === shown.starred && cur.titleAlign === (shown.titleAlign ?? 'left') && mediaStore.pendingFor(cur.body).length === 0;
-      if (untouched) {
-        setEditor((prev) => (prev && prev.note.id === s.id ? { ...fromNote(r.note), readLock: prev.readLock } : prev));
-        setHistoryEpoch((n) => n + 1);
-      } else {
-        setNotice({ kind: 'err', text: 'This note was changed somewhere else while you were editing. Reload it before saving.', action: { label: 'Reload note', run: () => void reloadActive() } });
-      }
+      markChecked(s.id);
+      await refreshReplacedPictures(shown, r.note);
+      applyCloudCopy(shown, r.note);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) return onUnauthorized();
       if (e instanceof ApiError && e.status === 404) {
@@ -575,6 +635,34 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
         return;
       }
       setNotice({ kind: 'err', text: 'Showing the copy saved in this browser: the cloud storage could not be reached.' });
+    }
+  }
+
+  /** "Check for changes" (Note info and the command palette): read the cloud copy of the open note now. */
+  async function checkNow(): Promise<CloudResult> {
+    const cur = editorRef.current;
+    if (!cur || cur.draft) return 'error';
+    if (checkBlock) return 'busy';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
+    const shown = cur.note;
+    try {
+      const r = await api.getNote(shown.folder, shown.id, shown.bundle ?? bundleGuess(shown.id, shown.title));
+      void noteCache.put(r.note, { opened: true });
+      sidx.upsert(r.note);
+      markChecked(shown.id);
+      // a manual Check always compares the saved pictures with the cloud's files, also when the note itself did not change (a file may have
+      // been replaced outside the app); the copy this tab kept after its own upload must not hide a newer cloud file either
+      if ((await refreshReplacedPictures(shown, r.note, true)) > 0) {
+        mediaStore.dropUploaded();
+        mediaStore.refreshViews();
+      }
+      return applyCloudCopy(shown, r.note);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        onUnauthorized();
+        return 'error';
+      }
+      return 'error';
     }
   }
 
@@ -599,7 +687,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
       const m = parseMediaUrl(img.currentSrc || img.src);
       if (!m) return;
       const policy = cachePolicy();
-      void cacheUse.current.then(() => pictureCache.keep(m.id, m.file, img.currentSrc || img.src, policy.maxBytes)).then(() => {
+      void cacheUse.current.then(() => pictureCache.keep(m.id, m.file, img.currentSrc || img.src, policy.maxBytes, settingsRef.current.cachePictureMb * 1024 * 1024)).then(() => {
         window.clearTimeout(pruneTimer);
         pruneTimer = window.setTimeout(() => void noteCache.prune(cachePolicy()), 4000); // keeps the size limit
       });
@@ -642,6 +730,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     try {
       const r = await api.getNote(s.folder, s.id, bundleGuess(s.id, s.title));
       void noteCache.put(r.note, { opened: true });
+      markChecked(r.note.id);
       await pictureCache.preload(s.id);
       if (req !== openReq.current) return; // a newer click (or New Note) won the race
       setEditor(fromNote(r.note));
@@ -728,6 +817,9 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     try {
       const r = await api.getNote(cur.note.folder, cur.note.id, cur.note.bundle);
       mediaStore.dropPending();
+      mediaStore.dropUploaded();
+      setReplaced(null);
+      markChecked(cur.note.id);
       setEditor(fromNote(r.note));
       setHistoryEpoch((n) => n + 1);
       setSaveState('idle');
@@ -877,8 +969,20 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
         return;
       }
       // New recordings go up first, so note.md never points at a file that is not there.
+      // A file that goes up under the name of a file already in the saved note replaces it: that is a change of the note, even when
+      // the text stays the same. It is remembered until a note save went through, so a failed save followed by a retry still counts.
+      const savedNames = new Set(mediaFilesIn(sent.note.body).map((f) => f.toLowerCase()));
+      const replacing = mediaStore.pendingFor(sent.body).map((p) => p.file).filter((f) => savedNames.has(f.toLowerCase()));
+      if (replacing.length) setReplaced({ id: sent.note.id, files: [...new Set([...(replacedMedia.current?.id === sent.note.id ? replacedMedia.current.files : []), ...replacing])] });
       const uploaded = await uploadNewMedia(sent.note.folder, sent.note.id, sent.body);
-      if (sent.title === sent.note.title && sent.body === sent.note.body && sent.starred === sent.note.starred && sent.titleAlign === (sent.note.titleAlign ?? 'left')) {
+      const replacedNow = replacedMedia.current?.id === sent.note.id ? replacedMedia.current.files : [];
+      if (
+        replacedNow.length === 0 &&
+        sent.title === sent.note.title &&
+        sent.body === sent.note.body &&
+        sent.starred === sent.note.starred &&
+        sent.titleAlign === (sent.note.titleAlign ?? 'left')
+      ) {
         // Only a retried upload was left: note.md is already saved.
         if (uploaded > 0) await recount(sent.note.folder, sent.note.id, sent.note.bundle);
         setSaveState('idle');
@@ -897,6 +1001,10 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
         mediaChanged: uploaded > 0 || goneNow.length > 0,
         removedMedia: goneNow,
       });
+      markChecked(note.id); // the save was accepted against the cloud copy, so it is current right now
+      setReplaced(null);
+      // A replaced picture: the saved copy from before is dropped and the cloud's new one is asked for once.
+      for (const f of replacedNow) if (mediaKind(f) === 'image') void pictureCache.refresh(note.id, f, api.mediaUrl(note.folder, note.id, f, false, note.bundle, note.updated));
       // Recordings that were removed from the text are deleted from media/ now, so they do not use up storage.
       const gone = goneNow;
       for (const f of gone) {
@@ -1431,6 +1539,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     { id: 'new-note', label: 'New note…', keywords: 'create add write', run: () => setDialog({ kind: 'newNote' }) },
     { id: 'new-folder', label: 'New folder…', keywords: 'create add directory', run: () => setDialog({ kind: 'newFolderName' }) },
     ...(canInstallApp ? [{ id: 'install-app', label: 'Install CloudNotes as an app', keywords: 'pwa home screen desktop', run: () => void installApp() }] : []),
+    ...(editor && !isDraft ? [{ id: 'check-cloud', label: 'Check for changes', keywords: 'refresh reload cloud update newer sync latest', run: () => void checkNow().then((r) => { const n = r === 'busy' ? BUSY_NOTICE[checkBlock ?? 'editing'] : CLOUD_NOTICE[r]; if (n) setNotice(n); }) }] : []),
     { id: 'search-all', label: 'Search all notes', keywords: 'find global', shortcut: scText('globalSearch'), run: () => setGlobalOpen(true) },
     ...(editor ? [{ id: 'find-note', label: 'Find in this note', keywords: 'search', shortcut: scText('noteSearch'), run: () => actionsRef.current.noteSearch() }] : []),
     ...(editor && !isDraft ? [{ id: 'toggle-mode', label: locked ? 'Switch to Edit mode' : 'Switch to Display mode', keywords: 'read lock unlock', shortcut: scText('toggleMode'), run: () => actionsRef.current.toggleMode() }] : []),
@@ -2464,11 +2573,10 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                   >
                     ⌕
                   </button>
-                  {!locked && (
-                    <button type="button" className={`bar-btn fmt-toggle ${fmtOpen ? 'on' : ''}`} data-testid="fmt-toggle" aria-expanded={fmtOpen} aria-label="Formatting tools" title="Show or hide the formatting tools" onClick={() => setFmtOpen((o) => !o)}>
-                      Aa
-                    </button>
-                  )}
+                  <button type="button" className={`bar-btn fmt-toggle ${fmtShown ? 'on' : ''}`} data-testid="fmt-toggle" aria-expanded={fmtShown} aria-label="Formatting tools" title="Show or hide the formatting tools" onClick={toggleFmt}>
+                    <TextSizeIcon />
+                    <span className="fmt-toggle-label">Format</span>
+                  </button>
                   <div className="toc-wrap" ref={tocWrapRef}>
                     <button type="button" className={`bar-btn ${tocOpen ? 'on' : ''}`} aria-expanded={tocOpen} onClick={() => setTocOpen((o) => !o)}>
                       ≡ TOC{headings.length > 0 ? ` (${headings.length})` : ''}
@@ -2562,7 +2670,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                 </div>
               )}
 
-              <div className={`tb-wrap ${fmtOpen ? 'fmt-open' : ''} ${locked ? 'is-locked' : ''}`} data-testid="tb-wrap">
+              <div className={`tb-wrap ${fmtShown ? 'fmt-open' : ''} ${locked ? 'is-locked' : ''}`} data-testid="tb-wrap">
               <EditorToolbar
                 disabled={!canFormat}
                 disabledReason={locked ? 'switch to Edit mode' : 'loading'}
@@ -2759,6 +2867,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                           </button>
                         )}
                         <NoteInfoButton
+                          cloud={{ checkedAt: checkedAt[editor.note.id], check: checkNow, blocked: checkBlock ?? undefined }}
                           info={() => ({
                             id: editor.note.id,
                             title: editor.title,
@@ -2884,8 +2993,8 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                       )
                     }
                     onFiles={(files, at) => attachRef.current(files, at)}
-                    mediaDownloadSrc={(file) => mediaStore.urlFor(file) ?? (editor.draft ? '' : api.mediaUrl(editor.note.folder, editor.note.id, file, true, editor.note.bundle))}
-                    mediaSrc={(file) => mediaStore.urlFor(file) ?? (editor.draft ? '' : (pictureCache.urlFor(editor.note.id, file) ?? api.mediaUrl(editor.note.folder, editor.note.id, file, false, editor.note.bundle)))}
+                    mediaDownloadSrc={(file) => mediaStore.urlFor(file) ?? (editor.draft ? '' : api.mediaUrl(editor.note.folder, editor.note.id, file, true, editor.note.bundle, editor.note.updated))}
+                    mediaSrc={(file) => mediaStore.urlFor(file) ?? (editor.draft ? '' : (pictureCache.urlFor(editor.note.id, file) ?? api.mediaUrl(editor.note.folder, editor.note.id, file, false, editor.note.bundle, editor.note.updated)))}
                     indexReady={indexReady}
                     onOpenNote={(id) => void goToNote(id)}
                     onOpenLink={openInternalLink}

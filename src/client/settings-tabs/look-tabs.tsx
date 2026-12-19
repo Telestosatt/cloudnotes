@@ -121,6 +121,40 @@ export function PwaTab() {
         </SettingRow>
         {installMsg && <div className="hint" role="status">{installMsg}</div>}
       </div>
+      <ThisAppBox />
+    </div>
+  );
+}
+
+/** Settings > PWA > This app: the web address this copy of CloudNotes runs from (production and preview builds differ) and how it is running. */
+function ThisAppBox() {
+  const [copied, setCopied] = useState(false);
+  const address = window.location.origin;
+  const copy = () => {
+    void navigator.clipboard?.writeText(address).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      },
+      () => undefined,
+    );
+  };
+  return (
+    <div className="section-box this-app" data-testid="this-app-box">
+      <h4>This app</h4>
+      <SettingRow id="set-app-address" label="Address" hint="The web address of this app.">
+        <button type="button" data-testid="copy-app-address" onClick={copy}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </SettingRow>
+      <div className="app-address mono" data-testid="app-address">
+        {address}
+      </div>
+      <SettingRow id="set-app-mode" label="Running as">
+        <span className="app-mode" data-testid="app-mode">
+          {isStandalone() ? 'Installed app' : 'Browser tab'}
+        </span>
+      </SettingRow>
     </div>
   );
 }

@@ -27,6 +27,8 @@ export interface CachedPicture {
   blob: Blob;
   bytes: number;
   last: number;
+  /** The file's time as the storage reported it when this copy was saved (missing on older copies or when it could not be asked). */
+  modified?: string | null;
 }
 
 export interface CachePolicy {

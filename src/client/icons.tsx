@@ -57,6 +57,16 @@ export const EyeIcon = ({ className = 'mode-ico' }: { className?: string }) => (
     <circle cx="12" cy="12" r="3" />
   </Svg>
 );
+export const TextSizeIcon = ({ className = 'mode-ico' }: { className?: string }) => (
+  <Svg className={className}>
+    <path d="M3 7V5h13v2" />
+    <path d="M10 5v14" />
+    <path d="M8 19h4" />
+    <path d="M15 13v-1h6v1" />
+    <path d="M18 12v7" />
+    <path d="M17 19h2" />
+  </Svg>
+);
 export const PencilIcon = ({ className = 'mode-ico' }: { className?: string }) => (
   <Svg className={className}>
     <path d="M17 3a2.85 2.85 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />

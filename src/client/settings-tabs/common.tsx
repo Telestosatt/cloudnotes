@@ -38,7 +38,7 @@ export const MEDIA_KEYS: (keyof Settings)[] = ['singleFileMb', 'imageView', 'big
 
 export const AI_KEYS: (keyof Settings)[] = ['voiceTypeMinutes', 'aiModel', 'aiMaxWords'];
 
-export const SEARCH_KEYS: (keyof Settings)[] = ['recentDays', 'cacheOpenedDays', 'cacheSavedDays', 'cacheMaxMb'];
+export const SEARCH_KEYS: (keyof Settings)[] = ['recentDays', 'cacheOpenedDays', 'cacheSavedDays', 'cacheMaxMb', 'cachePictureMb'];
 
 export const PDF_KEYS: (keyof Settings)[] = ['pdfAsk', 'pdfId', 'pdfPath', 'pdfCreated', 'pdfUpdated', 'pdfExported', 'pdfFileId', 'pdfPageNumbers', 'pdfAndroid'];
 

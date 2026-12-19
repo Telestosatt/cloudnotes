@@ -18,7 +18,7 @@ export { parseNote, serializeNote } from './frontmatter';
 export { loadConfig, setIdPrefix, loadBookmarksConfig, setBookmarkIdPrefix, allocateBookmarkId } from './ids';
 export { listFolders, createFolder, renameFolder, moveFolder, deleteFolder } from './folders';
 export { listNotes, createNote, measureNote, getNote, updateNote, moveNote, trashNote } from './notes';
-export { putMedia, deleteMedia, getMedia } from './media';
+export { putMedia, deleteMedia, getMedia, listMedia } from './media';
 export type { MediaPart } from './media';
 export { indexFolders, readLinks, readNotesForIndex, indexNoteLinks } from './links';
 export type { IndexNote, IndexedNote } from './links';
