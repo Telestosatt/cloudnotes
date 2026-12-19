@@ -3563,12 +3563,14 @@ test('cache: edits typed while the cloud check runs are never overwritten (a not
   fake.getDelay = 400;
   await click(qa('button.card-note').find((b) => b.textContent?.includes('Alpha')));
   await waitFor(() => q('.ProseMirror'), 'the editor');
+  // the saved copy is on screen first; typing only starts once it is (a slow machine must not type into an empty editor)
+  await waitFor(() => /first version/.test(editorText()), 'the saved copy on screen');
   if (mode() === 'display') await click(lockBtn());
   await typeInEditor('!!');
-  await settle(800);
+  // wait for the slow cloud check to finish instead of a fixed pause
+  await waitFor(() => /changed somewhere else/.test(document.body.textContent ?? ''), 'the notice that the note changed elsewhere');
   assert.match(editorText(), /!!/, 'my typing is still there');
   assert.doesNotMatch(editorText(), /changed elsewhere/);
-  assert.match(q('.banner.err, .notice.err')?.textContent ?? document.body.textContent ?? '', /changed somewhere else/);
   fake.getDelay = 0;
   await stop();
 });
