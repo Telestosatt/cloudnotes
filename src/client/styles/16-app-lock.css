@@ -567,6 +567,8 @@ body.applocked > *:not(#applock-root) {
 .settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):not([type='checkbox']):not([type='radio']):not([type='range']) { box-sizing: border-box; min-height: 2rem; border-radius: 999px; line-height: 1.2; padding: 0.2rem 1rem; background-color: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-primary); font-weight: 500; }
 .settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):hover { border-color: var(--accent); }
 .settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* fields that can be seen but not changed (the address, user name and folder of an existing cloud storage): dashed outline, no fill, muted text */
+.settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):not([type='checkbox']):not([type='radio']):not([type='range']):disabled { background-color: transparent; border-style: dashed; border-color: var(--border-strong); color: var(--text-muted); cursor: not-allowed; }
 /* ID prefix boxes hold at most 11 characters (for example NT-), so they stay short */
 .settings-modal #id-prefix, .settings-modal #bookmark-id-prefix { text-align: center; }
 /* rows whose control is small (ID prefix) keep the control on the right, also on a phone */

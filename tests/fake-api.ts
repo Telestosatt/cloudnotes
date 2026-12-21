@@ -325,6 +325,7 @@ export class Fake {
       const mk = (id: string, name: string) => ({ id, name, url: 'https://dav.example/', username: 'u', baseFolder: '/Notes', rootLabel: this.rootLabels[id] ?? '', hasPassword: true });
       return this.json({ activeId: this.activeProfile, profiles: [mk('a', 'Fake'), mk('b', 'Second')] });
     }
+    if (route === 'POST /api/webdav/test') return this.json({ ok: true, message: 'Connected. /Notes is ready.' });
     const pm = /^PUT \/api\/webdav\/profiles\/(\w+)$/.exec(route);
     if (pm) {
       this.rootLabels[pm[1]] = typeof body.rootLabel === 'string' ? body.rootLabel.trim() : (this.rootLabels[pm[1]] ?? '');

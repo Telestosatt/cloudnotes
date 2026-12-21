@@ -1223,7 +1223,7 @@ test('configured shortcuts run their actions; the old keys stop working', async 
   await stop();
 });
 
-test('Cloud Storage: + New and Edit open the form right under Active Profile, and no box is shown twice', async () => {
+test('Cloud Storage: + New and Edit open the form right under the Connections box, and no box is shown twice', async () => {
   await start((f) => f.seed('Doc', 'x'));
   await openFlyout();
   await click(navRow('Settings'));
@@ -1231,13 +1231,57 @@ test('Cloud Storage: + New and Edit open the form right under Active Profile, an
   await click(buttonWith('Cloud Storage', q('.tabs')!));
   await waitFor(() => qa('.modal .section-box h4').length >= 3, 'the cloud tab');
   const heads = () => qa('.modal .section-box h4').map((h) => h.textContent);
-  assert.deepEqual(heads(), ['Active Profile', 'Note IDs', 'Bookmark IDs']);
+  assert.deepEqual(heads(), ['Active Profile', 'Connections', 'Note IDs', 'Bookmark IDs']);
   await click(buttonWith('+ New', q('.modal')!));
-  assert.deepEqual(heads(), ['Active Profile', 'Add WebDAV Profile', 'Note IDs', 'Bookmark IDs']);
+  assert.deepEqual(heads(), ['Active Profile', 'Connections', 'Add WebDAV Profile', 'Note IDs', 'Bookmark IDs']);
   assert.equal(qa('#id-prefix').length, 1, 'one Note IDs box');
   await click(buttonWith('Cancel', q('.modal')!));
-  await click(buttonWith('Edit', q('.modal .section-box')!));
-  assert.deepEqual(heads(), ['Active Profile', 'Edit WebDAV Profile', 'Note IDs', 'Bookmark IDs']);
+  await click(buttonWith('Edit', q('[data-testid=connections]')!));
+  assert.deepEqual(heads(), ['Active Profile', 'Connections', 'Edit WebDAV Profile', 'Note IDs', 'Bookmark IDs']);
+  await stop();
+});
+
+test('Cloud Storage: every connection has its own Edit and Delete; editing keeps the address, user and folder fixed and never changes the active one', async () => {
+  await start((f) => f.seed('Doc', 'x'));
+  await openFlyout();
+  await click(navRow('Settings'));
+  await waitFor(() => q('.modal'), 'settings');
+  await click(buttonWith('Cloud Storage', q('.tabs')!));
+  await waitFor(() => qa('[data-testid=connection]').length === 2, 'two connection rows');
+  const rows = qa('[data-testid=connection]');
+  assert.ok(rows[0].textContent!.includes('active') && !rows[1].textContent!.includes('active'), 'the active one is marked');
+  for (const r of rows) assert.ok(buttonWith('Edit', r) && buttonWith('Delete', r), 'each row has Edit and Delete');
+  await click(buttonWith('Edit', rows[1])); // a connection that is NOT the active one
+  await waitFor(() => q('#dav-name'), 'the form');
+  assert.equal(q<HTMLInputElement>('#dav-name')!.value, 'Second');
+  for (const id of ['#dav-url', '#dav-user', '#dav-folder']) assert.equal(q<HTMLInputElement>(id)!.disabled, true, `${id} cannot be edited`);
+  assert.equal(q<HTMLInputElement>('#dav-name')!.disabled, false);
+  assert.equal(q<HTMLInputElement>('#dav-pass')!.disabled, false);
+  assert.ok(q('[data-testid=edit-limits]'), 'says what can be changed');
+  await setInput(q<HTMLInputElement>('#dav-name')!, 'Renamed');
+  await click(buttonWith('Save Profile', q('.modal')!));
+  await waitFor(() => /Updated profile/.test(q('.modal .banner')?.textContent ?? ''), 'saved');
+  assert.equal(fake.profileSaves.at(-1)!.name, 'Renamed');
+  assert.equal(fake.activeProfile, 'a', 'editing a connection never changes the active one');
+  await click(buttonWith('+ New', q('[data-testid=connections]')!));
+  for (const id of ['#dav-url', '#dav-user', '#dav-folder']) assert.equal(q<HTMLInputElement>(id)!.disabled, false, `${id} is open for a new connection`);
+  await stop();
+});
+
+test('Cloud Storage: the Test Connection result shows right under the form buttons, not at the top of the window', async () => {
+  await start((f) => f.seed('Doc', 'x'));
+  await openFlyout();
+  await click(navRow('Settings'));
+  await waitFor(() => q('.modal'), 'settings');
+  await click(buttonWith('Cloud Storage', q('.tabs')!));
+  await waitFor(() => q('[data-testid=connections]') && buttonWith('Edit', q('[data-testid=connections]')!), 'the Edit button');
+  await click(buttonWith('Edit', q('[data-testid=connections]')!));
+  await waitFor(() => q('#dav-name'), 'the form');
+  await click(buttonWith('Test Connection', q('.modal')!));
+  await waitFor(() => q('[data-testid=form-notice]'), 'the result');
+  assert.ok(/Connected/.test(q('[data-testid=form-notice]')!.textContent!), 'the result text');
+  assert.ok(q('form [data-testid=form-notice]'), 'it is inside the form, under the buttons');
+  assert.equal(qa('.modal .banner.ok').length, 1, 'and shown once, not also at the top');
   await stop();
 });
 
@@ -1250,8 +1294,8 @@ test('Cloud Storage: the display name of the top folder shows in the tree, falls
     await click(navRow('Settings'));
     await waitFor(() => q('.modal'), 'settings');
     await click(buttonWith('Cloud Storage', q('.tabs')!));
-    await waitFor(() => buttonWith('Edit', q('.modal .section-box')!), 'the Edit button');
-    await click(buttonWith('Edit', q('.modal .section-box')!));
+    await waitFor(() => q('[data-testid=connections]') && buttonWith('Edit', q('[data-testid=connections]')!), 'the Edit button');
+    await click(buttonWith('Edit', q('[data-testid=connections]')!));
   };
   const closeSettings = async () => {
     await click(buttonWith('✕ Close', q('.modal')!));
@@ -1270,7 +1314,7 @@ test('Cloud Storage: the display name of the top folder shows in the tree, falls
   await click(buttonWith('Save Profile', q('.modal')!));
   await waitFor(() => /Updated profile/.test(q('.modal .banner')?.textContent ?? ''), 'saved');
   assert.equal(fake.profileSaves.at(-1)!.rootLabel, 'My Vault');
-  assert.equal(fake.profileSaves.at(-1)!.baseFolder, '/Notes', 'the real folder is sent as it was');
+  assert.ok(!('baseFolder' in fake.profileSaves.at(-1)!) && !('url' in fake.profileSaves.at(-1)!) && !('username' in fake.profileSaves.at(-1)!), 'only the name, password and display name are sent');
   await closeSettings();
   await waitFor(() => root() === 'My Vault', 'the tree shows the new name');
   assert.ok(qa('.sidebar-title').some((e) => e.textContent === 'My Vault'), 'and so does the sidebar title');

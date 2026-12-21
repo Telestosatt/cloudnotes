@@ -732,6 +732,11 @@ async function protectedRoute(route: string, request: Request, env: Env, ip: str
     if (i < 0) throw new HttpError(404, 'Profile not found.');
     if (m[1] === 'PUT') {
       const updated: DavProfile = { id: s.profiles[i].id, ...resolveProfileInput(await readJson(request), s.profiles[i]) };
+      // Where a connection points never changes after it is made (saved copies, ID counters and every device belong to that place).
+      // Only the name, the password and the display name of the top folder can be edited; for another address, user or folder add a new connection.
+      const cur = s.profiles[i];
+      if (updated.url !== cur.url || updated.username !== cur.username || updated.baseFolder !== cur.baseFolder)
+        throw new HttpError(400, 'The address, user name and folder of a cloud storage cannot be changed. Add a new cloud storage instead.');
       s.profiles[i] = updated;
       await saveStore(env, s);
       return json({ profile: publicProfile(updated) });

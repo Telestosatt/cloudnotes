@@ -265,3 +265,11 @@ html[data-status-bar='off'] .statusbar {
 /* Settings > PWA > This app */
 .app-address { margin: 0.1rem 0 0.7rem; padding: 0.4rem 0.65rem; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-surface); font-size: 0.85rem; overflow-wrap: anywhere; user-select: all; }
 .app-mode { color: var(--text-muted); font-size: 0.9rem; white-space: nowrap; }
+
+/* Cloud Storage tab: one row per connection */
+.conn-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.55rem 0; border-top: 1px solid var(--border); }
+.conn-row:first-of-type { border-top: 0; padding-top: 0.1rem; }
+.conn-info { flex: 1; min-width: 12rem; overflow-wrap: anywhere; }
+.conn-name { font-weight: 600; }
+.conn-default { margin-left: 0.5rem; font-size: 0.72rem; font-weight: 500; color: var(--text-primary); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 0.02rem 0.5rem; vertical-align: middle; }
+.conn-actions { display: flex; gap: 0.4rem; }

@@ -115,8 +115,6 @@ export function CloudStorageTab({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    // Changing the profile that is in use reloads the notes, which would drop the open note's unsaved edits.
-    if (editingId && editingId !== 'new' && editingId === activeId && !confirmLeave('Save the changes to the active cloud storage')) return;
     setNotice(null);
     setBusy(true);
     try {
@@ -126,14 +124,8 @@ export function CloudStorageTab({
         setEditingId(null);
         setNotice({ kind: 'ok', text: `Saved profile "${res.profile.name}".` });
       } else if (editingId) {
-        const res = await api.updateProfile(editingId, {
-          name,
-          url,
-          username,
-          password,
-          baseFolder,
-          rootLabel,
-        });
+        // where a connection points can't be edited (the server refuses it): only the name, the password and the top folder's display name
+        const res = await api.updateProfile(editingId, { name, password, rootLabel });
         setEditingId(null);
         setNotice({ kind: 'ok', text: `Updated profile "${res.profile.name}".` });
       }
@@ -168,10 +160,11 @@ export function CloudStorageTab({
 
   return (
     <div>
-      {notice && <div className={`banner ${notice.kind}`}>{notice.text}</div>}
+      {/* while the form is open the result is shown under its buttons instead, so it is not scrolled out of sight */}
+      {notice && !editingId && <div className={`banner ${notice.kind}`}>{notice.text}</div>}
       {hasUnsaved && (
         <div className="banner err" role="note" data-testid="unsaved-warning">
-          The open note has unsaved changes. Switching, editing or deleting the active cloud storage reloads your notes and discards them. Close
+          The open note has unsaved changes. Switching or deleting the active cloud storage reloads your notes and discards them. Close
           Settings and save the note first to keep them.
         </div>
       )}
@@ -205,24 +198,6 @@ export function CloudStorageTab({
                   </option>
                 ))}
               </select>
-              <button type="button" onClick={startNew} disabled={busy}>
-                + New
-              </button>
-              {activeProfile && (
-                <>
-                  <button type="button" onClick={() => startEdit(activeProfile)} disabled={busy}>
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="danger"
-                    onClick={() => handleDelete(activeProfile)}
-                    disabled={busy}
-                  >
-                    Delete
-                  </button>
-                </>
-              )}
             </div>
             {activeProfile && (
               <div className="hint">
@@ -233,9 +208,47 @@ export function CloudStorageTab({
         )}
       </div>
 
+      {listState === 'ready' && (
+        <div className="section-box" data-testid="connections">
+          <h4>Connections</h4>
+          {profiles.map((p) => (
+            <div className="conn-row" key={p.id} data-testid="connection">
+              <div className="conn-info">
+                <div className="conn-name">
+                  {p.name}
+                  {p.id === activeId && <span className="conn-default">active</span>}
+                </div>
+                <div className="hint">
+                  <code>{p.url}</code> · <code>{p.username}</code> · <code>{p.baseFolder}</code>
+                </div>
+              </div>
+              <div className="conn-actions">
+                <button type="button" onClick={() => startEdit(p)} disabled={busy}>
+                  Edit
+                </button>
+                <button type="button" className="danger" onClick={() => handleDelete(p)} disabled={busy}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="row" style={{ marginTop: '0.6rem' }}>
+            <button type="button" onClick={startNew} disabled={busy}>
+              + New
+            </button>
+          </div>
+        </div>
+      )}
+
       {editingId && (
         <form className="section-box" onSubmit={handleSave} ref={formRef}>
           <h4>{editingId === 'new' ? 'Add WebDAV Profile' : 'Edit WebDAV Profile'}</h4>
+          {editingId !== 'new' && (
+            <p className="hint" style={{ marginTop: 0 }} data-testid="edit-limits">
+              You can change the name, the password and the display name of the top folder. The address, user name and folder stay as they are: for another place, add a
+              new cloud storage.
+            </p>
+          )}
 
           <div className="field">
             <label htmlFor="dav-name">Cloud Storage Name</label>
@@ -254,6 +267,7 @@ export function CloudStorageTab({
               id="dav-url"
               type="url"
               required
+              disabled={editingId !== 'new'}
               placeholder="https://app.koofr.net/dav/Koofr"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -265,6 +279,7 @@ export function CloudStorageTab({
             <input
               id="dav-user"
               required
+              disabled={editingId !== 'new'}
               placeholder="you@example.com"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -289,6 +304,7 @@ export function CloudStorageTab({
             <input
               id="dav-folder"
               required
+              disabled={editingId !== 'new'}
               placeholder="/CloudNotes"
               value={baseFolder}
               onChange={(e) => setBaseFolder(e.target.value)}
@@ -326,6 +342,11 @@ export function CloudStorageTab({
               </button>
             )}
           </div>
+          {notice && (
+            <div className={`banner ${notice.kind}`} role="status" data-testid="form-notice" style={{ marginTop: '0.6rem' }}>
+              {notice.text}
+            </div>
+          )}
         </form>
       )}
 

@@ -268,14 +268,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  /** Only these can be edited; the address, user name and folder of a connection never change (the server refuses them). */
   updateProfile: (
     id: string,
     payload: {
       name: string;
-      url: string;
-      username: string;
-      password: string;
-      baseFolder: string;
+      password?: string;
       rootLabel?: string;
     },
   ) =>

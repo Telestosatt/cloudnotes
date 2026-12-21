@@ -74,7 +74,8 @@ A lock screen over everything, for when you step away. **Off by default.** Turn 
 ## 3. Storage: where your notes live
 
 - **Cloud Storage tab** in Settings: the WebDAV address, user name and password (an app password is best) and the **Notes Base Folder**, plus an optional **Display name of the top folder** (up to 40 characters; the grey placeholder is the name used when it is empty: the last part of the base folder, or "Notes"). The display name only changes what the app shows (folder tree, search, note cards, Move, command palette); it never renames the storage folder and is not part of any path or cache key. The credentials are encrypted before they are stored in KV. Switching the storage asks first when something is unsaved.
-- **Profiles**: Active Profile at the top (switch between profiles, **+ New**, **Edit**, **Delete**). **+ New** and **Edit** open the form right under it and scroll it into view; below come the **Note IDs** prefix and the **Bookmark IDs** prefix.
+- **Profiles**: **Active Profile** at the top (a drop-down to switch the profile in use), then a **Connections** box with one row per profile: its name, address, user and folder, an *active* tag on the one in use, and its own **Edit** and **Delete**, plus **+ New**. **+ New** and **Edit** open the form right under the list and scroll it into view; below come the **Note IDs** prefix and the **Bookmark IDs** prefix.
+- **Editing a profile** changes only what is safe to change: the **name**, the **password** (for example when an app password expires) and the **display name of the top folder**. The address, user name and folder are shown with a dashed outline and cannot be changed (the server refuses it too); for another place, add a new profile. **Why:** everything the app keeps for a profile belongs to that exact place: the ID counters and prefixes, the trash, the list of recently opened notes and the saved copies on your devices. If the same profile could be pointed at another folder or account, those would be mixed with the notes found there (two places can both hold a note with the same ID), and the app could end up overwriting or hiding notes. A separate profile per place keeps each one clean. The name, the password (an app password can expire) and the display name of the top folder do not point anywhere, so they stay editable. Editing any profile, active or not, never changes which one is active. While the form is open, the result of **Test Connection** or **Save Profile** appears right under its buttons, so you do not have to scroll up to see it.
 - **Storage contract**: everything goes through a small set of operations (list, read, write, make folder, move, delete, ranges). WebDAV is the one adapter today; the notes code does not know about WebDAV. This keeps another cloud possible later.
 - **Layout inside the Notes Base Folder** (visible to you in the cloud):
   - folders you made (plain folders);
@@ -730,7 +731,7 @@ The tab also shows the search index status with **Update now**, and has **Clear 
 ### Cloud Storage
 | Setting | Choices | Default |
 |---|---|---|
-| Active profile | Your WebDAV profiles: add, edit, delete and test (address, user, password, Notes Base Folder; see section 3) | The profile you added first |
+| Active profile | Your WebDAV profiles: add, delete and test; edit the name, password and display name of the top folder (the address, user and Notes Base Folder are fixed once a profile exists; see section 3) | The profile you added first |
 | Note IDs | The prefix of new note IDs | `NT-` |
 | Bookmark IDs | The prefix of new bookmark IDs | `BM-` |
 
