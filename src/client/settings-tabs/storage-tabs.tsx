@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { formatBytes } from '../../shared/media';
-import { DEFAULT_SETTINGS, RECENT_DAY_CHOICES, RESUME_AWAY_CHOICES, CACHE_MB_MAX, CACHE_PICTURE_MB_MAX, updateSettings, useSettings, type Settings } from '../settings';
+import { DEFAULT_SETTINGS, RECENT_DAY_CHOICES, RESUME_AWAY_CHOICES, CACHE_MB_MAX, CACHE_PICTURE_MB_MAX, updateEditedSettings, useEditSettings, type Settings } from '../settings';
 import { useStorageSource } from '../storage-source';
 import { storageOverview } from '../../shared/storage-overview';
 import { indexedText } from '../use-search-index';
 import { indexControl } from '../index-control';
 import { noteCache } from '../note-cache';
 import { pictureCache } from '../picture-cache';
-import { SEARCH_KEYS, SettingRow, TabReset } from './common';
+import { SEARCH_KEYS, SettingRow, TabReset, ScopeIntro, SyncBadge } from './common';
 
 export function ago(ms: number): string {
   if (!ms) return 'never';
@@ -96,17 +96,18 @@ export function StorageTab() {
 
 /** Settings > Search: the defaults of the Case, Whole and Each toggles. */
 export function SearchTab() {
-  const s = useSettings();
+  const s = useEditSettings();
   return (
     <div className="settings-tab" data-testid="search-tab">
+      <ScopeIntro>Changes apply immediately and are kept on the server. <SyncBadge /></ScopeIntro>
       <div className="section-box" data-testid="search-options-box">
         <h4>Search options</h4>
-        <SettingRow
+        <SettingRow keys={['searchOptions']}
           id="set-search-options"
           label="Case, Whole and Each toggles"
           hint="The three buttons next to the search boxes (find in a note, the note list, Global Search). Reset: they are off whenever a search starts. Remember: they stay as you left them in this browser only, and are not synced to your other devices."
         >
-          <select id="set-search-options" value={s.searchOptions} onChange={(e) => updateSettings({ searchOptions: e.target.value as Settings['searchOptions'] })}>
+          <select id="set-search-options" value={s.searchOptions} onChange={(e) => updateEditedSettings({ searchOptions: e.target.value as Settings['searchOptions'] })}>
             <option value="reset">Reset after each search (default)</option>
             <option value="remember">Remember on this device</option>
           </select>
@@ -126,6 +127,7 @@ export function IndexCacheTab() {
   const mb = st ? (st.bytes / (1024 * 1024) < 0.1 ? `${Math.max(1, Math.round(st.bytes / 1024))} KB` : `${(st.bytes / (1024 * 1024)).toFixed(1)} MB`) : '';
   return (
     <div className="settings-tab" data-testid="search-cache-tab">
+      <ScopeIntro>Changes apply immediately and are kept on the server. <SyncBadge /></ScopeIntro>
       <div className="section-box">
         <h4>Search index</h4>
       <div className="setting-row">
@@ -220,18 +222,18 @@ export function IndexCacheTab() {
 
 /** Size limit of the browser cache: 300 MB (default) or a number of MB typed by the owner (1 to 999999). */
 function CacheLimitSetting() {
-  const s = useSettings();
+  const s = useEditSettings();
   const preset = s.cacheMaxMb === DEFAULT_SETTINGS.cacheMaxMb;
   const [custom, setCustom] = useState(!preset);
   const [draft, setDraft] = useState(String(s.cacheMaxMb));
   useEffect(() => setDraft(String(s.cacheMaxMb)), [s.cacheMaxMb]);
   const commit = () => {
     const n = Number(draft.trim());
-    if (Number.isInteger(n) && n >= 1 && n <= CACHE_MB_MAX) updateSettings({ cacheMaxMb: n });
+    if (Number.isInteger(n) && n >= 1 && n <= CACHE_MB_MAX) updateEditedSettings({ cacheMaxMb: n });
     else setDraft(String(s.cacheMaxMb));
   };
   return (
-    <SettingRow id="set-cachemax" label="Size limit" hint="Most space the saved notes and pictures may use. When it is full, the oldest notes (with their pictures) are removed first.">
+    <SettingRow keys={['cacheMaxMb']} id="set-cachemax" label="Size limit" hint="Most space the saved notes and pictures may use. When it is full, the oldest notes (with their pictures) are removed first.">
       <div className="mb-choice">
         <select
           id="set-cachemax"
@@ -240,7 +242,7 @@ function CacheLimitSetting() {
             if (e.target.value === 'custom') setCustom(true);
             else {
               setCustom(false);
-              updateSettings({ cacheMaxMb: DEFAULT_SETTINGS.cacheMaxMb });
+              updateEditedSettings({ cacheMaxMb: DEFAULT_SETTINGS.cacheMaxMb });
             }
           }}
         >
@@ -259,7 +261,7 @@ function CacheLimitSetting() {
 
 /** The biggest single picture the cache keeps: 25 MB (default) or a number of MB typed by the owner (1 to 100). */
 function PictureLimitSetting() {
-  const s = useSettings();
+  const s = useEditSettings();
   const preset = s.cachePictureMb === DEFAULT_SETTINGS.cachePictureMb;
   const [custom, setCustom] = useState(!preset);
   const effective = Math.min(s.cachePictureMb, Math.floor(s.cacheMaxMb / 2));
@@ -267,11 +269,11 @@ function PictureLimitSetting() {
   useEffect(() => setDraft(String(s.cachePictureMb)), [s.cachePictureMb]);
   const commit = () => {
     const n = Number(draft.trim());
-    if (Number.isInteger(n) && n >= 1 && n <= CACHE_PICTURE_MB_MAX) updateSettings({ cachePictureMb: n });
+    if (Number.isInteger(n) && n >= 1 && n <= CACHE_PICTURE_MB_MAX) updateEditedSettings({ cachePictureMb: n });
     else setDraft(String(s.cachePictureMb));
   };
   return (
-    <SettingRow
+    <SettingRow keys={['cacheMaxMb', 'cachePictureMb']}
       id="set-cachepic"
       label="Largest picture to keep"
       hint="A picture bigger than this is shown from the cloud each time and is not saved here."
@@ -296,7 +298,7 @@ function PictureLimitSetting() {
             if (e.target.value === 'custom') setCustom(true);
             else {
               setCustom(false);
-              updateSettings({ cachePictureMb: DEFAULT_SETTINGS.cachePictureMb });
+              updateEditedSettings({ cachePictureMb: DEFAULT_SETTINGS.cachePictureMb });
             }
           }}
         >
@@ -319,18 +321,18 @@ type DaysField = 'recentDays' | 'cacheOpenedDays' | 'cacheSavedDays';
 
 /** A "number of days" dropdown (1, 3, 7, 14, 30 or Custom) for one setting. */
 function DaysSetting({ id, field, label, hint }: { id: string; field: DaysField; label: string; hint: string }) {
-  const s = useSettings();
+  const s = useEditSettings();
   const value = s[field];
   const [custom, setCustom] = useState(!(RECENT_DAY_CHOICES as readonly number[]).includes(value));
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = () => {
     const n = Number(draft.trim());
-    if (Number.isInteger(n) && n >= 1 && n <= 365) updateSettings({ [field]: n } as Partial<Settings>);
+    if (Number.isInteger(n) && n >= 1 && n <= 365) updateEditedSettings({ [field]: n } as Partial<Settings>);
     else setDraft(String(value));
   };
   return (
-    <SettingRow id={id} label={label} hint={hint}>
+    <SettingRow keys={[field]} id={id} label={label} hint={hint}>
       <div className="mb-choice">
         <select
           id={id}
@@ -339,7 +341,7 @@ function DaysSetting({ id, field, label, hint }: { id: string; field: DaysField;
             if (e.target.value === 'custom') setCustom(true);
             else {
               setCustom(false);
-              updateSettings({ [field]: Number(e.target.value) } as Partial<Settings>);
+              updateEditedSettings({ [field]: Number(e.target.value) } as Partial<Settings>);
             }
           }}
         >
@@ -371,7 +373,7 @@ const awayLabel = (n: number) => (n < 60 ? `${n} minute${n === 1 ? '' : 's'}` : 
 
 /** "Only offer it if I was away for more than …": ready-made choices, or Custom with a number and minutes / hours / days. */
 export function ResumeAwaySetting() {
-  const s = useSettings();
+  const s = useEditSettings();
   const value = s.resumeAwayMinutes;
   const preset = (RESUME_AWAY_CHOICES as readonly number[]).includes(value);
   const [custom, setCustom] = useState(!preset);
@@ -388,11 +390,11 @@ export function ResumeAwaySetting() {
   const commit = (text = draft, m = mult) => {
     const n = Number(text.trim());
     const minutes = n * m;
-    if (Number.isFinite(n) && Number.isInteger(minutes) && minutes >= 1 && minutes <= 525600) updateSettings({ resumeAwayMinutes: minutes });
+    if (Number.isFinite(n) && Number.isInteger(minutes) && minutes >= 1 && minutes <= 525600) updateEditedSettings({ resumeAwayMinutes: minutes });
     else setDraft(String(value / mult));
   };
   return (
-    <SettingRow id="set-resume-away" label="Only offer it if I was away for more than" hint="Measured from the last time you read or moved in that note.">
+    <SettingRow keys={['resumeAwayMinutes']} id="set-resume-away" label="Only offer it if I was away for more than" hint="Measured from the last time you read or moved in that note.">
       <div className={`mb-choice mb-oneline ${custom ? "with-custom" : ""}`}>
         <select
           id="set-resume-away"
@@ -401,7 +403,7 @@ export function ResumeAwaySetting() {
             if (e.target.value === 'custom') setCustom(true);
             else {
               setCustom(false);
-              updateSettings({ resumeAwayMinutes: Number(e.target.value) });
+              updateEditedSettings({ resumeAwayMinutes: Number(e.target.value) });
             }
           }}
         >

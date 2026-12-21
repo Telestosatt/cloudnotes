@@ -157,7 +157,7 @@
 .st-group { position: relative; display: inline-flex; align-items: center; gap: 0.15rem; flex: none; }
 .st-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-width: 2.2rem; height: 1.75rem; padding: 0 0.35rem; font: inherit; font-size: 0.74rem; color: var(--text-secondary); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: 999px; cursor: pointer; }
 .st-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
-.st-btn.on { color: var(--text); background: rgba(59, 130, 246, 0.22); border-color: rgba(59, 130, 246, 0.7); }
+.st-btn.on { color: var(--text-primary); background: var(--accent-on); border-color: var(--accent-on-border); }
 .st-ic { display: inline-flex; align-items: center; justify-content: center; height: 1.1rem; font-weight: 600; font-size: 0.82rem; line-height: 1; }
 .st-ab { position: relative; padding: 0 3px 2px; box-sizing: border-box; }
 .st-ab::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border: 1.5px solid currentColor; border-top: none; border-radius: 0 0 3px 3px; }
@@ -166,11 +166,11 @@
 /* the global search and the find bar keep the squared look; the note list's own row is pills (.list-fr) */
 .gs-box .st-btn { border-radius: 6px; min-width: 2.2rem; height: 1.8rem; background: var(--bg-surface); }
 .gs-box .st-btn:hover { background: var(--bg-surface-hover); }
-.gs-box .st-btn.on { background: rgba(59, 130, 246, 0.22); }
+.gs-box .st-btn.on { background: var(--accent-on); }
 /* in the find bar the toggles look like the arrows and close button next to them (the .bar-btn look) */
 .note-find .st-btn { height: auto; min-width: 0; padding: 0.2rem 0.5rem; background: var(--bg-surface); border-color: transparent; border-radius: 8px; color: var(--text-secondary); }
 .note-find .st-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
-.note-find .st-btn.on { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.note-find .st-btn.on { background: var(--accent-on); border-color: var(--accent-on-border); color: var(--text-primary); }
 .st-lbl { display: none; }
 .st-flash { position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 8; padding: 0.15rem 0.5rem; font-size: 0.72rem; white-space: nowrap; color: #fff; background: rgba(17, 17, 17, 0.92); border-radius: 5px; pointer-events: none; }
 .note-find { width: min(27rem, calc(100% - 1rem)); }
@@ -192,3 +192,5 @@
 }
 .ProseMirror .rt-find-node { outline: 2px solid rgba(59, 130, 246, 0.85); outline-offset: 1px; border-radius: 6px; background: rgba(59, 130, 246, 0.14); }
 .ProseMirror .rt-find-node.rt-find-current { outline-color: rgba(249, 115, 22, 0.95); background: rgba(249, 115, 22, 0.25); }
+/* Daylight: the search toggles and filter chips need a clearer edge on the light page (same edge as the other buttons) */
+[data-theme='daylight'] .st-btn:not(.on), [data-theme='daylight'] .sf-chip:not(.on):not([aria-pressed='true']) { border-color: var(--border-btn); }

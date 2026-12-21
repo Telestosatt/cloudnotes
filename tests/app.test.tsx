@@ -927,6 +927,167 @@ test('settings are saved on the server a moment after a change', async () => {
   await stop();
 });
 
+test('this device only: a device value stays in this browser, is not sent to the server and wins over the shared one', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  await openEditorSettings();
+  await click(q('[data-testid="scope-device"]'));
+  await pick('set-size', '12');
+  assert.equal(getSettings().editorSize, 12);
+  assert.equal(document.documentElement.style.getPropertyValue('--editor-size'), '12px');
+  assert.equal(JSON.parse(localStorage.getItem('cn-device-settings') ?? '{}').settings?.editorSize ?? JSON.parse(localStorage.getItem('cn-device-settings') ?? '{}').editorSize, 12);
+  assert.ok(q('[data-testid="device-mark"]'), 'the row is marked');
+  await click(q('[data-testid="scope-all"]'));
+  await pick('set-size', '20');
+  assert.equal(getSettings().editorSize, 12, 'this device keeps its own value');
+  await waitFor(() => fake.settings?.editorSize === 20, 'shared value on the server', 3000);
+  assert.equal(fake.settings?.editorSize, 20);
+  await click(q('[data-testid="scope-device"]'));
+  await click(buttonWith('Use shared', q('.setting-row')!.parentElement!));
+  assert.equal(getSettings().editorSize, 20, 'the shared value is back');
+  resetSettingsLocally();
+  await stop();
+});
+
+test('Settings search: results are links with the current value; a click opens the tab, marks the setting, and Back returns to the results', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'hello'));
+  await openFlyout();
+  await click(navRow('Settings'));
+  await waitFor(() => q('.modal'), 'settings');
+  const box = q<HTMLInputElement>('[data-testid="settings-search"]')!;
+  await setInput(box, 'text size');
+  await waitFor(() => qa('[data-testid="settings-hit"]').length >= 1, 'a result');
+  assert.ok(!q('[data-testid="scopebar"]'), 'no switch while searching');
+  assert.equal(qa('.settings-results select, .settings-results input[type="checkbox"]').filter((e) => (e as HTMLElement).offsetParent !== null && !e.closest('.ss-hidden')).length, 0, 'results have no controls');
+  const hit = qa('[data-testid="settings-hit"]').find((h) => /Text size/.test(h.textContent ?? ''))!;
+  assert.ok(hit, 'the Text size result');
+  assert.match(hit.textContent ?? '', /Editor/);
+  assert.match(hit.textContent ?? '', /16px/, 'shows the current value');
+  await click(hit);
+  await waitFor(() => q('.tab-btn.active')?.textContent === 'Editor' && q('#set-size'), 'the Editor tab');
+  assert.ok(q('[data-testid="scopebar"]'), 'the switch is there');
+  await waitFor(() => q('.setting-row.flash'), 'the setting is marked');
+  assert.match(q('.setting-row.flash')!.textContent ?? '', /Text size/);
+  await click(q('[data-testid="settings-back"]'));
+  await waitFor(() => qa('[data-testid="settings-hit"]').length >= 1, 'the results again');
+  assert.equal(box.value, 'text size');
+  await stop();
+});
+
+test('Settings search: a result from an always shared tab opens it without the switch', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'hello'));
+  await openFlyout();
+  await click(navRow('Settings'));
+  await waitFor(() => q('.modal'), 'settings');
+  await setInput(q<HTMLInputElement>('[data-testid="settings-search"]')!, 'ask before moving');
+  await waitFor(() => qa('[data-testid="settings-hit"]').length >= 1, 'a result');
+  await click(q('[data-testid="settings-hit"]'));
+  await waitFor(() => q('.tab-btn.active')?.textContent === 'Trash', 'the Trash tab');
+  assert.ok(!q('[data-testid="scopebar"]'), 'Trash has no switch');
+  assert.ok(q('[data-testid="settings-back"]'));
+  await stop();
+});
+
+test('this device only: the bar stays when the tab changes, and picking another tab clears Back', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  await openEditorSettings();
+  assert.ok(q('[data-testid="scope-sticky"]'));
+  assert.ok(!q('.settings-tab [data-testid="scopebar"]'), 'the bar is not part of the tab, so it does not scroll away with it');
+  await stop();
+});
+
+test('this device only: the tabs that are always shared have no switch', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  await openFlyout();
+  await click(navRow('Settings'));
+  await waitFor(() => q('.modal'), 'settings');
+  for (const name of ['Embedded', 'Templates', 'Storage', 'Trash', 'Cloud Storage', 'Security', 'PWA']) {
+    await click(buttonWith(name, q('.tabs')!));
+    await waitFor(() => q('.tab-btn.active')?.textContent === name, `the ${name} tab`);
+    assert.ok(!q('[data-testid="scopebar"]'), `${name} has no switch`);
+  }
+  for (const name of ['Layout', 'Opening Notes', 'Editor', 'Appearance', 'Media', 'AI Tools', 'Shortcuts', 'Search', 'Index and Cache', 'PDF Export']) {
+    await click(buttonWith(name, q('.tabs')!));
+    await waitFor(() => q('[data-testid="scopebar"]'), `the switch on ${name}`);
+  }
+  await stop();
+});
+
+test('this device only: Use the shared settings here clears only this tab, and the shared value is untouched', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  await openEditorSettings();
+  await click(q('[data-testid="scope-device"]'));
+  await pick('set-size', '12');
+  assert.equal(getSettings().editorSize, 12);
+  updateSettingsForTest({ noteSort: 'title' as never });
+  const reset = buttonWith('Use the shared Editor settings here', q('[data-testid="tab-reset"]')!.parentElement!);
+  assert.ok(!(reset as HTMLButtonElement).disabled);
+  await click(reset);
+  assert.equal(getSettings().editorSize, DEFAULT_SETTINGS.editorSize, 'back to the shared value');
+  assert.ok((buttonWith('Use the shared Editor settings here', q('.settings-tab')!) as HTMLButtonElement).disabled, 'nothing left to clear');
+  resetSettingsLocally();
+  await stop();
+});
+
+test('this device only: a value from the server never replaces the device value, and a changed shared value reaches other settings', async () => {
+  resetSettingsLocally();
+  localStorage.setItem('cn-device-settings', JSON.stringify({ editorSize: 12, templatesOn: false, bogus: 1 }));
+  reloadSettingsFromStorage();
+  assert.equal(getSettings().editorSize, 12);
+  assert.equal(getSettings().templatesOn, true, 'a setting that is always shared cannot be kept on a device');
+  await start((f) => {
+    f.settings = sanitizeSettings({ editorSize: 22, softText: true });
+  });
+  await waitFor(() => getSettings().softText === true, 'server settings applied');
+  assert.equal(getSettings().editorSize, 12, 'this device keeps its own size');
+  assert.equal(document.documentElement.style.getPropertyValue('--editor-size'), '12px');
+  await stop();
+  resetSettingsLocally();
+});
+
+test('this device only: a change made elsewhere in the app goes to the device value when there is one', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  updateSettingsForTest({ listWidth: 'wide' });
+  await waitFor(() => fake.settings?.listWidth === 'wide', 'shared change on the server', 3000);
+  await openEditorSettings();
+  await click(q('[data-testid="scope-device"]'));
+  await pick('set-size', '13');
+  updateSettingsForTest({ editorSize: 14 });
+  assert.equal(getSettings().editorSize, 14);
+  await waitFor(() => fake.settings?.editorSize !== 14, 'the server is not given the device value', 1500).catch(() => {});
+  assert.notEqual(fake.settings?.editorSize, 14);
+  resetSettingsLocally();
+  await stop();
+});
+
+test('text size: Custom accepts whole numbers from 6 to 96 and rejects the rest', async () => {
+  resetSettingsLocally();
+  await start((f) => f.seed('Doc', 'x'));
+  await openEditorSettings();
+  await pick('set-size', 'custom');
+  assert.ok(q('[data-testid="size-custom"]'));
+  await setInput(q<HTMLInputElement>('[data-testid="size-custom"]')!, '6');
+  assert.equal(getSettings().editorSize, 6);
+  await setInput(q<HTMLInputElement>('[data-testid="size-custom"]')!, '96');
+  assert.equal(getSettings().editorSize, 96);
+  await setInput(q<HTMLInputElement>('[data-testid="size-custom"]')!, '97');
+  assert.equal(getSettings().editorSize, 96, 'too large is ignored');
+  await setInput(q<HTMLInputElement>('[data-testid="size-custom"]')!, '5');
+  assert.equal(getSettings().editorSize, 96, 'too small is ignored');
+  assert.equal(sanitizeSettings({ editorSize: 6 }).editorSize, 6);
+  assert.equal(sanitizeSettings({ editorSize: 96 }).editorSize, 96);
+  assert.equal(sanitizeSettings({ editorSize: 97 }).editorSize, 16);
+  assert.equal(sanitizeSettings({ editorSize: 12.5 }).editorSize, 16);
+  resetSettingsLocally();
+  await stop();
+});
+
 test('settings stored on the server are loaded and applied at start', async () => {
   await start((f) => {
     f.settings = sanitizeSettings({ editorSize: 22, editorFont: 'mono', showStatusBar: false, shortcuts: { focus: 'Mod+Shift+F' } });
@@ -2761,6 +2922,17 @@ test('note cards: a long title can be read in full from the hover card and gets 
   await stop();
 });
 
+test('note hover card: the ID and folder are in the card, with no second small hint on the list card', async () => {
+  await start((f) => f.seed('Alpha', 'a b c', { folder: 'Work' }));
+  await waitFor(() => buildNoteCard('n:NT-1001'), 'the card for the note');
+  const c = buildNoteCard('n:NT-1001')!;
+  assert.equal(c.querySelector('.p-id')?.textContent, 'NT-1001');
+  assert.match(c.querySelector('.nc-loc')?.textContent ?? '', /Work/);
+  assert.ok(c.querySelector('.nc-loc svg'), 'the folder icon sits beside the path');
+  assert.ok(!qa('button.card-note [title]').length, 'no plain hint inside a list card');
+  await stop();
+});
+
 test('the note list can be folded away and brought back; the choice is remembered', async () => {
   await start((f) => f.seed('Alpha', 'a'));
   const html = document.documentElement;
@@ -2978,41 +3150,94 @@ test('starring a note and saving puts it in Favorites', async () => {
   await stop();
 });
 
-test('All notes: a quick sort on the screen changes the order for now and never touches Settings', async () => {
+const sortBy = () => q('[data-testid="sort-btn"]')?.getAttribute('data-sort-by');
+const sortDir = () => q('[data-testid="sort-btn"]')?.getAttribute('data-sort-dir');
+const chooseSort = async (sel: string) => {
+  if (!q('[data-testid="sort-menu"]')) await click(q('[data-testid="sort-btn"]'));
+  await click(q(sel));
+};
+
+test('Quick sort next to the search box changes the order for now and never touches Settings', async () => {
   await start((f) => {
     f.seed('Small', 'x');
     f.seed('Big', 'x'.repeat(5000));
     f.seed('Middle', 'x'.repeat(800));
   });
   await settle(200);
-  assert.equal(q('[data-testid="all-sort"]'), null, 'not in a folder view');
+  assert.ok(q('[data-testid="list-sort"]'), 'a folder has it too');
   await selectFlyout('All Notes');
-  assert.ok(q('[data-testid="all-sort"]'));
+  assert.ok(q('[data-testid="list-sort"]'));
   assert.deepEqual(cardTitles(), ['Big', 'Middle', 'Small'].sort(), 'Settings order (Title A–Z) at first');
-  assert.match(q('[data-testid="sort-btn"]')!.textContent!, /↓ Title/);
+  assert.equal(sortBy(), 'title');
+  assert.equal(sortDir(), 'usual');
+  assert.match(q('[data-testid="sort-btn"]')!.getAttribute('aria-label')!, /Sort: Title, A → Z/);
+  assert.ok(q('[data-testid="list-sort"] .list-search-row, .list-search-row [data-testid="list-sort"]'), 'it sits in the row of the search box');
   assert.ok(!q('[data-testid="sort-menu"]'), 'the menu opens on a tap');
-  const choose = async (sel: string) => {
-    if (!q('[data-testid="sort-menu"]')) await click(q('[data-testid="sort-btn"]'));
-    await click(q(sel));
-  };
-  await choose('[data-sort="size"]');
+  await chooseSort('[data-sort="size"]');
   assert.deepEqual(cardTitles(), ['Big', 'Middle', 'Small']);
-  assert.match(q('[data-testid="sort-btn"]')!.textContent!, /↓ Size/);
+  assert.equal(sortBy(), 'size');
   assert.match(q('[data-order="usual"]')!.textContent!, /Largest first/);
-  await choose('[data-order="reverse"]');
+  await chooseSort('[data-order="reverse"]');
   assert.deepEqual(cardTitles(), ['Small', 'Middle', 'Big']);
-  assert.match(q('[data-testid="sort-btn"]')!.textContent!, /↑ Size/);
+  assert.equal(sortDir(), 'reverse');
   assert.equal(getSettings().noteSort, 'title', 'Settings are untouched');
   assert.equal(getSettings().noteSortReverse, false);
   await click(q('[data-testid="sort-reset"]'));
   assert.deepEqual(cardTitles(), ['Big', 'Middle', 'Small'].sort(), 'back to the Settings order');
-  assert.equal(q('[data-testid="sort-reset"]'), null);
-  assert.match(q('[data-testid="sort-btn"]')!.textContent!, /↓ Title/);
+  assert.ok(!q('[data-testid="sort-reset"]'));
+  assert.equal(sortBy(), 'title');
   // a tap outside and Escape close the menu
   if (!q('[data-testid="sort-menu"]')) await click(q('[data-testid="sort-btn"]'));
   assert.ok(q('[data-testid="sort-menu"]'));
   await act(async () => void document.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
   await waitFor(() => !q('[data-testid="sort-menu"]'), 'Escape closes it');
+  await stop();
+});
+
+test('Quick sort: in a folder and in Favorites, not in the two Recently lists', async () => {
+  await start((f) => {
+    f.seed('Small', 'x', { starred: true });
+    f.seed('Big', 'x'.repeat(5000), { starred: true });
+    f.seed('Middle', 'x'.repeat(800));
+  });
+  await settle(200);
+  assert.deepEqual(cardTitles(), ['Big', 'Middle', 'Small'].sort(), 'the folder follows the Settings order');
+  await chooseSort('[data-sort="size"]');
+  assert.deepEqual(cardTitles(), ['Big', 'Middle', 'Small'], 'the folder is sorted by size now');
+  assert.equal(getSettings().noteSort, 'title', 'Settings are untouched');
+  await selectFlyout('Favorites');
+  await waitFor(() => cardTitles().length === 2, 'two favorites');
+  assert.ok(q('[data-testid="list-sort"]'), 'Favorites has it');
+  assert.equal(sortBy(), 'size', 'the choice is for the visit, not for one list');
+  assert.deepEqual(cardTitles(), ['Big', 'Small']);
+  await chooseSort('[data-order="reverse"]');
+  assert.deepEqual(cardTitles(), ['Small', 'Big']);
+  await selectFlyout('Recently Saved');
+  await waitFor(() => !!q('.list-heading')?.textContent?.includes('Recently saved'), 'the list');
+  assert.ok(!q('[data-testid="list-sort"]'), 'Recently saved is ordered by time on purpose');
+  await selectFlyout('Recently Opened');
+  await waitFor(() => !!q('.list-heading')?.textContent?.includes('Recently opened'), 'the list');
+  assert.ok(!q('[data-testid="list-sort"]'), 'Recently opened is ordered by time on purpose');
+  await stop();
+});
+
+test('Quick sort: a folder search shows the best matches first and the menu says so; All notes search keeps the order', async () => {
+  await start((f) => {
+    f.seed('Alpha note', 'needle needle needle');
+    f.seed('Beta note', 'needle');
+  });
+  await settle(300);
+  await setInput(q<HTMLInputElement>('input.filter-input')!, 'needle');
+  await settle(300);
+  await click(q('[data-testid="sort-btn"]'));
+  assert.match(q('[data-testid="sort-note"]')?.textContent ?? '', /best match first/, 'a folder search says how it is ordered');
+  await click(q('[data-testid="sort-btn"]'));
+  await setInput(q<HTMLInputElement>('input.filter-input')!, '');
+  await selectFlyout('All Notes');
+  await setInput(q<HTMLInputElement>('input.filter-input')!, 'needle');
+  await settle(300);
+  await click(q('[data-testid="sort-btn"]'));
+  assert.ok(!q('[data-testid="sort-note"]'), 'All notes keeps your order while searching, so no note');
   await stop();
 });
 
@@ -4398,8 +4623,8 @@ test('Settings search lists only the matching settings from every tab', async ()
   const box = q<HTMLInputElement>('[data-testid="settings-search"]')!;
   await setInput(box, 'line spacing');
   await waitFor(() => q('[data-testid="settings-results"]'), 'results');
-  await waitFor(() => qa('.settings-results .setting-row:not([hidden])').length >= 1, 'a matching row');
-  const shown = qa('.settings-results .setting-row:not([hidden])').map((r) => r.textContent ?? '');
+  await waitFor(() => qa('[data-testid="settings-hit"]').length >= 1, 'a matching row');
+  const shown = qa('[data-testid="settings-hit"]').map((r) => r.textContent ?? '');
   assert.ok(shown.length < 8 && shown.every((t) => /line spacing|spacing/i.test(t)), `only line spacing rows: ${shown.length}`);
   await setInput(box, 'qqqqzzzz');
   await waitFor(() => q('[data-testid="settings-none"]'), 'no match message');

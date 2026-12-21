@@ -6,6 +6,7 @@ import {
 import { ApiError, api } from './api';
 import { appLock, useAppLock } from './app-lock';
 import { waitText } from './lock-screen';
+import { SettingRow } from './settings-tabs/common';
 
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, PIN_MAX);
 const cooldownLabel = (s: number) => (s < 60 ? `${s} seconds` : s === 60 ? '1 minute' : `${s / 60} minutes`);
@@ -134,10 +135,9 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
   }
 
   const pinInput = (id: string, value: string, set: (v: string) => void, label: string) => (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
+    <SettingRow id={id} label={label} inline>
       <input id={id} type="password" inputMode="numeric" autoComplete="off" maxLength={PIN_MAX} required value={value} onChange={(e) => set(digits(e.target.value))} />
-    </div>
+    </SettingRow>
   );
 
   return (
@@ -175,8 +175,7 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
 
           <form className="section-box" onSubmit={saveLimits} data-testid="applock-limits">
             <h4>Limits and automatic lock</h4>
-            <div className="field">
-              <label htmlFor="al-max">Wrong PINs allowed before a cooldown</label>
+            <SettingRow id="al-max" label="Wrong PINs allowed before a cooldown">
               <select id="al-max" value={cfg.maxAttempts} onChange={(e) => setCfg({ ...cfg, maxAttempts: Number(e.target.value) })}>
                 {Array.from({ length: MAX_ATTEMPTS_MAX - MAX_ATTEMPTS_MIN + 1 }, (_, i) => MAX_ATTEMPTS_MIN + i).map((n) => (
                   <option key={n} value={n}>
@@ -185,9 +184,8 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="al-cool">Cooldown</label>
+            </SettingRow>
+            <SettingRow id="al-cool" label="Cooldown">
               <select id="al-cool" value={cfg.cooldownSec} onChange={(e) => setCfg({ ...cfg, cooldownSec: Number(e.target.value) })}>
                 {COOLDOWN_CHOICES.map((s) => (
                   <option key={s} value={s}>
@@ -196,16 +194,14 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="al-grow">After repeated cooldowns</label>
+            </SettingRow>
+            <SettingRow id="al-grow" label="After repeated cooldowns">
               <select id="al-grow" value={cfg.growing ? 'growing' : 'fixed'} onChange={(e) => setCfg({ ...cfg, growing: e.target.value === 'growing' })}>
                 <option value="fixed">Always the same cooldown</option>
                 <option value="growing">Doubles each time (up to 24 hours)</option>
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="al-idle">Lock after no activity for</label>
+            </SettingRow>
+            <SettingRow id="al-idle" label="Lock after no activity for">
               <select id="al-idle" value={cfg.idleMin} onChange={(e) => setCfg({ ...cfg, idleMin: Number(e.target.value) })}>
                 {IDLE_CHOICES.map((m) => (
                   <option key={m} value={m}>
@@ -213,9 +209,8 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="al-hidden">Lock when this tab has been hidden for</label>
+            </SettingRow>
+            <SettingRow id="al-hidden" label="Lock when this tab has been hidden for">
               <select id="al-hidden" value={cfg.hiddenMin} onChange={(e) => setCfg({ ...cfg, hiddenMin: Number(e.target.value) })}>
                 {HIDDEN_CHOICES.map((m) => (
                   <option key={m} value={m}>
@@ -223,7 +218,7 @@ export function AppLockSection({ onUnauthorized }: { onUnauthorized: () => void 
                   </option>
                 ))}
               </select>
-            </div>
+            </SettingRow>
             <p className="hint">
               Switching to another window (a file picker, the print dialog) never locks by itself. The timers wait only while a recording, printing or media playback is running. Uploads and saves never hold the lock back: they carry on behind the lock screen.
             </p>

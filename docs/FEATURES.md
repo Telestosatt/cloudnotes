@@ -416,7 +416,7 @@ All of this works the same on desktop, phone and PWA.
 
 ![The command palette](images/palette.png)
 
-- The command palette searches actions and jumps to notes (section 19). **Settings search** lists only matching settings from every tab at once; Esc clears it.
+- The command palette searches actions and jumps to notes (section 19). **Settings search** lists the matching settings from every tab at once. Each result shows its tab and the value it has now. Click one to open its tab, with that setting marked for a moment; a **Back to results** button returns to the list with the search text kept. Esc clears the search.
 
 ---
 
@@ -439,7 +439,10 @@ All of this works the same on desktop, phone and PWA.
 ### The list
 
 ![The note hover card](images/note-hover-card.png)
-*Resting the mouse on a note card shows its folder, size, dates and length.*
+*Resting the mouse on a note card shows its folder, ID, size, dates and length.*
+
+- The hover card shows the **ID** as a pill next to the size.
+- The small browser tip with the full note name no longer shows on a note card: the hover card already shows the full name.
 
 ![The Note info panel](images/note-info.png)
 *The (i) button next to a note's size opens the Note info panel: ID with a Copy button, length, size, dates, links to other notes and links from other notes.*
@@ -465,8 +468,12 @@ All of this works the same on desktop, phone and PWA.
 - **Size bars use one colour pattern everywhere**: Settings → Storage, a folder's hover card and the Note info panel: **text = the theme's accent colour, files = amber**, with a Text / Files legend or rows under the bar.
 - **Sort**: setting **Sort by** (Title, Last updated, Created, Size) and **Order** (A→Z / Z→A, newest / oldest first, largest / smallest first). **Largest first** is the "normal" order for Size.
 
-### All notes: quick sort button
-- In **All notes only**, a sort button in the list header shows the order as **↓ Title** (↓ = the usual order, ↑ = turned around; names Title, Updated, Created, Size). It opens a menu under it with **Sort by** (four items, ✓ on the current) and **Order** (two items with the right wording), and **↺ Back to the Settings order** shown only when the screen differs from Settings. It changes the order **for this visit only** and never touches Settings. It closes on a tap outside or Esc.
+### Quick sort button
+- A button **right of the search box** in **All notes**, in a **folder** and in **Favorites**. **Recently saved** and **Recently opened** have none: they are ordered by time on purpose.
+- The **icon shows what the list is sorted by**: a note with a bold title bar = Title, clock = Last updated, calendar = Created, stack = Size. The **arrow** is the direction (↓ the usual order, ↑ turned around). Hover it for the full words.
+- It opens a menu with **Sort by** (four items, ✓ on the current) and **Order** (two items with the right wording), and **↺ Back to the Settings order** shown only when the screen differs from Settings.
+- It changes the order **for this visit only** (all three lists share it) and never touches Settings. It closes on a tap outside or Esc.
+- While you **search in a folder**, results are shown **best match first**, and the menu says so at the top. In All notes and Favorites the search keeps your order.
 
 ### The search area
 
@@ -593,6 +600,14 @@ Settings has 17 tabs, shown in the order below. The search box at the top looks 
 
 All settings are **synced** (stored on the server, so they follow you to every device) unless marked *device*. A damaged or unknown value falls back to its default **field by field**; settings made before they lived on the server are uploaded once.
 
+### This device only
+- Most tabs (Layout, Opening Notes, Editor, Appearance, Media, AI Tools, Shortcuts, Search, Index and Cache, PDF Export) have a switch at the top: **Changes apply to: All devices / This device only**.
+- **All devices** (the default) saves the change on the server, so every device gets it. **This device only** saves it in this browser only and never sends it to the server. On this device it wins over the shared value.
+- A setting that has its own value on this device is marked **This device only** with a **Use shared** link. In the All devices view it is marked **This device keeps its own**. *Reset … to defaults* in the This device only view clears this tab's device values.
+- The bar with the switch stays fixed at the top of the window while a tab scrolls. The switch itself goes back to *All devices* when the page is reloaded.
+- Device values stay until the browser's site data is cleared. They survive logging out.
+- Embedded, Templates, Trash, Storage, Cloud Storage, Security and PWA have no switch: they are always shared.
+
 ### Layout
 | Setting | Choices | Default |
 |---|---|---|
@@ -621,7 +636,7 @@ All settings are **synced** (stored on the server, so they follow you to every d
 | Setting | Choices | Default |
 |---|---|---|
 | Text font | Carlito, Tinos, Handlee, JetBrains Mono, Kalam, Patrick Hand, the device's own font | Carlito |
-| Text size | 14, 15, 16, 17, 18, 20, 22 px | 16 px |
+| Text size | 12, 13, 14, 15, 16, 17, 18, 20, 22 px, or Custom (any whole number from 6 to 96 px) | 16 px |
 | Line spacing | Single (1.0), Compact (1.25), Normal (1.5), Relaxed (1.8), Custom | Normal (1.5) |
 | Spell checking | On / Off (the browser's spell checker) | On |
 | Sections inside sections | 1 to 10 levels | 5 levels |
@@ -734,7 +749,7 @@ The tab also shows the search index status with **Update now**, and has **Clear 
 A button to install CloudNotes as an app, and a note on what to do when the browser does not offer it (see section 16). No settings.
 
 ### Device-only values (not synced)
-Search toggle values (`cn-search-opts`), fold state, player speed, the resume point, tour seen, theme, cache contents, the in-progress recording copy.
+Values you set under *This device only* (`cn-device-settings`), search toggle values (`cn-search-opts`), fold state, player speed, the resume point, tour seen, theme, cache contents, the in-progress recording copy.
 
 ---
 
@@ -922,6 +937,16 @@ A number you type is checked: a value outside the range is refused and the old v
 | Embedded | Allowed sites for embeds | up to 50 sites | `youtube.com` |
 | Embedded | A box's height / width (set on the embed) | height 150 to 2000 px, width 200 to 3000 px (or the preset sizes) | Medium |
 | Templates | Your templates | up to 20, each up to 20,000 characters | 4 |
+| Editor | Text size | 12, 13, 14, 15, 16, 17, 18, 20, 22 px, or Custom: a whole number from 6 to 96 px | 16 px |
+| Editor | Folding sections: nest up to | 1 to 10 levels | 5 |
+| Cloud Storage | Note ID prefix (NT) | 1 to 10 letters or digits, starting with a letter, then "-" (at most 11 characters, for example NT-) | NT- |
+| Cloud Storage | Bookmark ID prefix (BM) | The same rule as the note prefix | BM- |
+| Cloud Storage | Connection name | up to 60 characters | none |
+| Cloud Storage | Connection user name | up to 256 characters, no ":" | none |
+| Cloud Storage | Connection password | up to 512 characters | none |
+| Cloud Storage | Display name of the top folder | up to 40 characters, one line, no "/" or "\" | the folder's own name |
+| Cloud Storage | Notes Base Folder path | up to 20 levels deep, each name up to 255 characters, no control characters | Notes |
+| Security | New app password | 12 to 256 characters | none |
 
 ### B. Limits built into the app (cannot be changed)
 
@@ -933,6 +958,11 @@ A number you type is checked: a value outside the range is refused and the old v
 **Notes and names**
 - A note title is at most 200 characters, a folder name at most 100, and a file name is cut at about 80.
 - A template title is at most 120 characters and a template name at most 40.
+- A file name for a picture, audio or file is at most 120 characters; a longer one is cut to about 110 before it is stored.
+- A bookmark name is at most 80 characters, a callout title at most 80, an embed caption at most 200, a recording's name at most 120.
+- The text of a link is at most 200 characters and its web address at most 2,000.
+- Note numbers start at 1001 and only go up; the number is never reused, even after a note is deleted.
+- When the search index or the link index is brought up to date, one request covers at most 20 folders or 12 notes; the app sends bigger jobs in several requests by itself.
 - A save removes at most 500 deleted files at once.
 
 **Search and lists**
@@ -953,9 +983,12 @@ A number you type is checked: a value outside the range is refused and the old v
 - A recording to transcribe can be at most 60 minutes. It is cut into pieces of about 50 seconds (each at most 4 MB) at the quietest moments.
 - Workers AI has a free allowance of 10,000 neurons a day, and Whisper about 214 minutes a day; both are shared by the AI features (section 10).
 - Tidy up sends the text to the model in pieces of about 1,200 words.
+- A text sent to Tidy up, Summarize or Bullet points can be at most 1,000,000 characters on the way in; the word limit in Settings → AI Tools applies as well.
 
 **Sign-in**
 - Five wrong passwords lock sign-in for 15 minutes. A changed password must be 12 to 256 characters. A sign-in code step (two-factor challenge) is valid for 5 minutes.
+- The password box at sign-in accepts up to 1,024 characters (a longer one is refused at once). A sign-in is never longer than 90 days in total, whatever the Session length setting says.
+- The App Lock wait after too many wrong PINs can grow each time, but never beyond 24 hours.
 
 ### C. Limits that come from outside the app
 - **Cloudflare free plan**: one request carries up to about 100 MB (the app uses 95), and a Worker makes at most 50 calls to your storage per request. These are why the defaults above are what they are.

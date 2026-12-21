@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { SortArrowIcon, SortCreatedIcon, SortSizeIcon, SortTitleIcon, SortUpdatedIcon } from './icons';
 import { activeCount, type SearchFilters } from '../shared/search-filters';
 import type { SearchOpts } from '../shared/search';
 import type { Settings } from '../shared/settings';
@@ -85,12 +86,20 @@ const SORT_CHOICES: { by: Settings['noteSort']; label: string }[] = [
   { by: 'size', label: 'Size' },
 ];
 
-/** The sort button of All notes (↓ the usual order, ↑ turned around) and its menu: Sort by, Order, and back to the Settings order. */
+const SORT_ICONS: Record<Settings['noteSort'], () => JSX.Element> = {
+  title: () => <SortTitleIcon />,
+  updated: () => <SortUpdatedIcon />,
+  created: () => <SortCreatedIcon />,
+  size: () => <SortSizeIcon />,
+};
+
+/** The sort button next to the search box: an icon for what the list is sorted by plus an arrow (↓ the usual order, ↑ turned around), and its menu: Sort by, Order, and back to the Settings order. */
 export function SortMenu({
   by,
   reverse,
   orderLabels,
   changed,
+  note,
   onBy,
   onReverse,
   onReset,
@@ -100,6 +109,8 @@ export function SortMenu({
   orderLabels: Record<Settings['noteSort'], [string, string]>;
   /** The order on screen differs from the one in Settings. */
   changed: boolean;
+  /** A line at the top of the menu (a folder search shows its best matches first, whatever the order). */
+  note?: string;
   onBy: (by: Settings['noteSort']) => void;
   onReverse: (reverse: boolean) => void;
   onReset: () => void;
@@ -107,24 +118,31 @@ export function SortMenu({
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   useDismiss(open, () => setOpen(false), [wrap]);
-  const arrow = reverse ? '↑' : '↓';
   const order = orderLabels[by][reverse ? 1 : 0];
   return (
-    <span className="list-sort-wrap" ref={wrap} data-testid="all-sort">
+    <span className="list-sort-wrap" ref={wrap} data-testid="list-sort">
       <button
         type="button"
         className={`list-sort-btn${changed ? ' changed' : ''}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Sort: ${SORT_NAMES[by]}, ${order}`}
-        title={`Sort: ${SORT_NAMES[by]}, ${order}`}
+        title={note ? `${note}. Sort: ${SORT_NAMES[by]}, ${order}` : `Sort: ${SORT_NAMES[by]}, ${order}`}
         data-testid="sort-btn"
+        data-sort-by={by}
+        data-sort-dir={reverse ? 'reverse' : 'usual'}
         onClick={() => setOpen((o) => !o)}
       >
-        <i aria-hidden="true">{arrow}</i> {SORT_NAMES[by]}
+        {SORT_ICONS[by]()}
+        <SortArrowIcon up={reverse} />
       </button>
       {open && (
         <div className="list-sort-menu" role="menu" data-testid="sort-menu">
+          {note && (
+            <div className="lsm-note" data-testid="sort-note">
+              {note}
+            </div>
+          )}
           <div className="lsm-label">Sort by</div>
           {SORT_CHOICES.map((c) => (
             <button key={c.by} type="button" role="menuitemradio" aria-checked={by === c.by} className={`lsm-item${by === c.by ? ' cur' : ''}`} data-sort={c.by} onClick={() => onBy(c.by)}>

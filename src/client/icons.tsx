@@ -193,3 +193,49 @@ export const AiIcon = () => (
     <path d="M18 3v4M16 5h4M18 15v5M15.5 17.5h5" />
   </Svg>
 );
+
+/** The sort button shows what the list is sorted by: a page with a bold title bar = Title, clock = Last updated, calendar = Created, stack = Size; the arrow is the direction. */
+export const SortTitleIcon = ({ className = 'sort-ico' }: { className?: string }) => (
+  <Svg className={className}>
+    <rect x="4.5" y="1.5" width="15" height="21" rx="3" />
+    <path d="M8 7.5h8" strokeWidth="3.4" />
+  </Svg>
+);
+export const SortUpdatedIcon = ({ className = 'sort-ico' }: { className?: string }) => (
+  <Svg className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 3" />
+  </Svg>
+);
+export const SortCreatedIcon = ({ className = 'sort-ico' }: { className?: string }) => (
+  <Svg className={className}>
+    <path d="M12.5 21H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5" />
+    <path d="M16 3v4" />
+    <path d="M8 3v4" />
+    <path d="M4 11h16" />
+    <path d="M16 19h6" />
+    <path d="M19 16v6" />
+  </Svg>
+);
+export const SortSizeIcon = ({ className = 'sort-ico' }: { className?: string }) => (
+  <Svg className={className}>
+    <ellipse cx="12" cy="6" rx="8" ry="3" />
+    <path d="M4 6v6a8 3 0 0 0 16 0V6" />
+    <path d="M4 12v6a8 3 0 0 0 16 0v-6" />
+  </Svg>
+);
+export const SortArrowIcon = ({ up }: { up: boolean }) => (
+  <Svg className="sort-arrow">
+    {up ? (
+      <>
+        <path d="M12 19V5" />
+        <path d="m6 11 6-6 6 6" />
+      </>
+    ) : (
+      <>
+        <path d="M12 5v14" />
+        <path d="m18 13-6 6-6-6" />
+      </>
+    )}
+  </Svg>
+);

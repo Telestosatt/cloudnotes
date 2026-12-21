@@ -1,22 +1,22 @@
 import { getMediaLimits } from '../media';
 import { PART_SIZE_CHOICES, SINGLE_FILE_CHOICES, maxMediaBytes, formatBytes, MAX_AUDIO_BYTES } from '../../shared/media';
 import { DEFAULT_REC_QUALITY, REC_PRESETS, REC_QUALITIES, durationText, mbPerHour, secondsFor } from '../../shared/recording';
-import { NOTE_MB_DEFAULT, NOTE_MB_MAX, NOTE_MB_MIN, noteMbEstimate, updateSettings, useSettings, type Settings } from '../settings';
-import { MEDIA_KEYS, MbChoice, NOTE_MB_PRESETS, NumberChoice, SettingRow, SyncBadge, TabReset } from './common';
+import { NOTE_MB_DEFAULT, NOTE_MB_MAX, NOTE_MB_MIN, noteMbEstimate, updateEditedSettings, useEditSettings, type Settings } from '../settings';
+import { MEDIA_KEYS, MbChoice, NOTE_MB_PRESETS, NumberChoice, SettingRow, SyncBadge, TabReset, ScopeIntro } from './common';
 
 /** Attachments and pictures: how big files are stored and how pictures show in notes. */
 export function FilesTab() {
-  const s = useSettings();
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const s = useEditSettings();
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateEditedSettings({ [key]: value } as Partial<Settings>);
   return (
     <div className="settings-tab" data-testid="media-tab">
-      <p className="hint" style={{ marginTop: 0 }}>
+      <ScopeIntro>
         Changes apply immediately and are kept on the server. <SyncBadge />
-      </p>
+      </ScopeIntro>
 
       <div className="section-box">
         <h4>Media</h4>
-        <SettingRow
+        <SettingRow keys={['singleFileMb']}
           id="set-singlefile"
           label="Biggest file stored as one piece"
           hint={`Files up to ${s.singleFileMb} MB are stored as one normal file. Bigger ones can be stored in numbered parts; your note still shows one file.`}
@@ -36,7 +36,7 @@ export function FilesTab() {
         >
           <MbChoice id="set-singlefile" value={s.singleFileMb} presets={SINGLE_FILE_CHOICES} recommended={95} onChange={(n) => set('singleFileMb', n)} />
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['imageView']}
           id="set-imageview"
           label="Pictures in notes"
           hint="The full picture shows every picture in full size. A one-line chip keeps a note with many screenshots short: click it to Open, Copy or Download; rest the mouse on it for a preview."
@@ -46,7 +46,7 @@ export function FilesTab() {
             <option value="card">Full picture (default)</option>
           </select>
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['recordQuality']}
           id="set-recquality"
           label="Voice recording quality"
           hint={`What the recorder starts with. A different choice in the recorder is for that one recording only. ${REC_PRESETS[s.recordQuality].hint}: about ${mbPerHour(s.recordQuality)} MB per hour, up to about ${durationText(secondsFor(s.recordQuality, MAX_AUDIO_BYTES))} in one recording.`}
@@ -60,14 +60,14 @@ export function FilesTab() {
             ))}
           </select>
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['recordBackup']}
           id="set-recbackup"
           label="Keep a copy while recording"
           hint="Saves the recording in this browser second by second, so a closed tab, a browser crash or a flat battery does not lose it: next time you open a note, it is offered back (Review it / Discard). Off: a recording that was not stopped is lost."
         >
           <input id="set-recbackup" type="checkbox" checked={s.recordBackup} onChange={(e) => set('recordBackup', e.target.checked)} />
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['singleFileMb', 'bigFiles']}
           id="set-bigfiles"
           label={`Files over ${s.singleFileMb} MB`}
           hint="What to do when you add a file that is bigger than the limit above: split it into parts, ask you each time, or refuse it."
@@ -78,7 +78,7 @@ export function FilesTab() {
             <option value="skip">Never accept them</option>
           </select>
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['partSizeMb', 'singleFileMb']}
           id="set-partsize"
           label="Size of one part"
           hint={`Used when a bigger file is split (never more than the limit above). Largest file with these settings: ${formatBytes(maxMediaBytes(s.partSizeMb, s.singleFileMb, getMediaLimits()))}.`}
@@ -100,7 +100,7 @@ export function FilesTab() {
       </div>
       <div className="section-box">
         <h4>Note</h4>
-        <SettingRow
+        <SettingRow keys={['noteMaxMb']}
           id="set-notemax"
           label="Biggest note (text only)"
           hint={`A note's text may be up to ${s.noteMaxMb} MB: about ${noteMbEstimate(s.noteMaxMb).words.toLocaleString('en-US')} words, or ${noteMbEstimate(s.noteMaxMb).pages.toLocaleString('en-US')} pages. Pictures and files are not counted.${s.noteMaxMb > NOTE_MB_DEFAULT ? ' Above 10 MB, saving may fail on Cloudflare\'s free plan.' : ''}`}

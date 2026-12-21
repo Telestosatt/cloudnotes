@@ -95,6 +95,10 @@
   color: var(--ok);
   border-color: transparent;
 }
+/* Daylight: the green pill needs a faint edge on the light page */
+[data-theme='daylight'] .pill.ok {
+  border-color: rgba(5, 150, 105, 0.32);
+}
 .pill.warn {
   background: var(--warn-bg);
   color: var(--warn);

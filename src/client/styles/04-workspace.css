@@ -512,7 +512,7 @@ body {
   padding: 0.3rem 0.65rem;
   font-size: 0.78rem;
   background: var(--bg-surface);
-  border-color: transparent;
+  border-color: var(--bar-btn-edge, transparent);
   color: var(--text-secondary);
 }
 .bar-btn.danger {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { updateSettings, useSettings, type Settings } from '../settings';
-import { PDF_KEYS, SettingRow, SyncBadge, TabReset } from './common';
+import { updateEditedSettings, useEditSettings, type Settings } from '../settings';
+import { PDF_KEYS, SettingRow, SyncBadge, TabReset, ScopeIntro } from './common';
 import { ANDROID_PRINT_HINT } from '../ui-common';
 
 /** Defaults for the PDF export window. Only changed here; a single export can differ without touching them. */
@@ -45,18 +45,18 @@ export function PageNumbersInfo() {
 }
 
 export function PdfExportTab() {
-  const s = useSettings();
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const s = useEditSettings();
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateEditedSettings({ [key]: value } as Partial<Settings>);
   const box = (key: keyof Settings & `pdf${string}`, label: string, hint?: string, info?: React.ReactNode) => (
-    <SettingRow id={`set-${key}`} label={label} hint={hint} info={info}>
+    <SettingRow keys={[key]} id={`set-${key}`} label={label} hint={hint} info={info}>
       <input id={`set-${key}`} type="checkbox" checked={s[key] as boolean} onChange={(e) => set(key, e.target.checked as never)} />
     </SettingRow>
   );
   return (
     <div className="settings-tab" data-testid="pdf-export-tab">
-      <p className="hint" style={{ marginTop: 0 }}>
+      <ScopeIntro>
         These are the starting choices of the PDF export window. Changing them in the window affects only that one export. <SyncBadge />
-      </p>
+      </ScopeIntro>
       <div className="section-box">
         <h4>Export window</h4>
         {box('pdfAsk', 'Ask me each time', 'Show the export window when you click PDF. When off, the choices below are used straight away.')}

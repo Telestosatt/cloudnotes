@@ -107,7 +107,7 @@ export interface Settings {
   /** Base font of the note text (text with its own font span keeps it). */
   editorFont: EditorFont;
   /** Base size of the note text in px. */
-  editorSize: 14 | 15 | 16 | 17 | 18 | 20 | 22;
+  editorSize: number; // 12 to 22 are offered in a list; Custom takes any whole number from MIN_EDITOR_SIZE to MAX_EDITOR_SIZE
   editorLeading: 'single' | 'compact' | 'normal' | 'relaxed' | 'custom';
   /** The line spacing used when editorLeading is 'custom' (0.5 to 5). */
   editorLeadingCustom: number;
@@ -286,7 +286,9 @@ export const DEFAULT_SETTINGS: Settings = {
   embedSites: [...DEFAULT_EMBED_SITES],
 };
 
-export const EDITOR_SIZES = [14, 15, 16, 17, 18, 20, 22] as const;
+export const EDITOR_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 22] as const;
+export const MIN_EDITOR_SIZE = 6;
+export const MAX_EDITOR_SIZE = 96;
 /** Ready-made "away for at least" choices, in minutes (anything else is a custom value). */
 export const RESUME_AWAY_CHOICES = [1, 5, 10, 30, 60, 180, 1440] as const;
 export const RECENT_DAY_CHOICES = [1, 3, 7, 14, 30] as const;
@@ -327,7 +329,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   return {
     editorFont: oneOf(typeof r.editorFont === 'string' ? (LEGACY_FONTS[r.editorFont] ?? r.editorFont) : r.editorFont, EDITOR_FONTS, d.editorFont),
-    editorSize: oneOf(r.editorSize, EDITOR_SIZES, d.editorSize),
+    editorSize: typeof r.editorSize === 'number' && Number.isInteger(r.editorSize) && r.editorSize >= MIN_EDITOR_SIZE && r.editorSize <= MAX_EDITOR_SIZE ? r.editorSize : d.editorSize,
     editorLeading: oneOf(r.editorLeading, ['single', 'compact', 'normal', 'relaxed', 'custom'] as const, d.editorLeading),
     editorLeadingCustom: leadingOr(r.editorLeadingCustom, d.editorLeadingCustom),
     editorWidth: oneOf(r.editorWidth, ['narrow', 'standard', 'wide', 'full'] as const, d.editorWidth),

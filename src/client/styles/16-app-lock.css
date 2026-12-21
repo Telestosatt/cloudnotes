@@ -353,6 +353,9 @@ body.applocked > *:not(#applock-root) {
 .fc-foot {
   padding-left: 0;
 }
+.nc .fc-foot {
+  margin-top: 0.45rem;
+}
 
 .list-size {
   color: var(--text-muted);
@@ -370,24 +373,29 @@ body.applocked > *:not(#applock-root) {
   color: var(--text-primary);
 }
 
-/* All notes: quick sort on the screen (this session only; Settings keep the default): a button in the heading and its menu. */
+/* Quick sort next to the search box (this visit only; Settings keep the default): an icon for the sort key plus a direction arrow, and its menu. */
+.list-search-row { display: flex; align-items: stretch; gap: 0.4rem; }
+.list-search-row .filter-input { flex: 1; min-width: 0; }
 .list-sort-wrap { position: relative; display: inline-flex; text-transform: none; letter-spacing: 0; font-weight: 400; }
-.list-sort-btn { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.18rem 0.55rem; font-size: 0.74rem; line-height: 1.3; white-space: nowrap; border-radius: 999px; border: 1px solid var(--border-hairline); background: var(--bg-surface); color: var(--text-secondary); cursor: pointer; font-family: inherit; }
+.list-sort-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.1rem; padding: 0 0.5rem; min-width: 2.2rem; white-space: nowrap; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-secondary); cursor: pointer; font-family: inherit; }
 .list-sort-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
-.list-sort-btn i { font-style: normal; color: var(--accent); font-weight: 600; }
-.list-sort-btn.changed { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.list-sort-btn .sort-ico { width: 15px; height: 15px; }
+.list-sort-btn .sort-arrow { width: 11px; height: 11px; color: var(--accent); }
+.list-sort-btn.changed { background: var(--accent-on); border-color: var(--accent-on-border); color: var(--text-primary); }
 .list-sort-menu {
-  position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 40; min-width: 12.5rem; padding: 0.4rem;
+  position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 40; width: max-content; min-width: 12.5rem; padding: 0.4rem;
   display: grid; gap: 1px; background: linear-gradient(var(--modal-bg), var(--modal-bg)), var(--bg-solid); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   font-size: 0.8rem; color: var(--text-primary);
 }
 .lsm-label { padding: 0.25rem 0.5rem 0.1rem; font-size: 0.68rem; color: var(--text-muted); }
-.lsm-item { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.4rem 0.5rem; text-align: left; font-size: 0.8rem; background: transparent; border: 0; border-radius: 6px; color: inherit; cursor: pointer; }
+
+.lsm-note { white-space: nowrap; padding: 0.25rem 0.5rem 0.4rem; margin-bottom: 0.15rem; font-size: 0.72rem; line-height: 1.35; color: var(--text-muted); border-bottom: 1px solid var(--border-hairline); }
+.lsm-item { display: flex; justify-content: space-between; gap: 1rem; white-space: nowrap; width: 100%; padding: 0.4rem 0.5rem; text-align: left; font-size: 0.8rem; background: transparent; border: 0; border-radius: 6px; color: inherit; cursor: pointer; }
 .lsm-item:hover { background: var(--bg-surface-hover); }
 .lsm-item.cur { background: var(--accent-soft); }
 .lsm-item span:last-child { color: var(--accent); }
 .lsm-reset { margin-top: 0.2rem; border-top: 1px solid var(--border-hairline); border-radius: 0 0 6px 6px; color: var(--accent); }
-@media (pointer: coarse) { .list-sort-btn { min-height: 2.2rem; } .lsm-item { min-height: 2.6rem; align-items: center; } }
+@media (pointer: coarse) { .list-sort-btn { min-width: 2.6rem; } .lsm-item { min-height: 2.6rem; align-items: center; } }
 
 /* The row under the note-list search box: Filters button (chips open in a popup over the list) and the three search toggles */
 .list-fr { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
@@ -470,3 +478,115 @@ body.applocked > *:not(#applock-root) {
 @keyframes ni-spin { to { transform: rotate(360deg); } }
 .ni-cloud-note { padding: 0.15rem 0 0.25rem; font-size: 0.74rem; line-height: 1.45; color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { .ni-spin { animation: none; } }
+
+/* Note details card (src/client/note-card.ts): header with the ID and size as pills */
+.nc-band { margin: 0 0 0.55rem; padding: 0 0 0.6rem; border-bottom: 1px solid var(--border-strong); }
+.nc-loc { display: flex; align-items: flex-start; gap: 0.451rem; margin-top: 0.3rem; }
+/* both icons are cropped (viewBox) to their drawing, so they start flush with the pills; the gaps make the title and the path start at the same x */
+.nc-band .fc-name { gap: 0.4985rem; }
+.nc-band .fc-name > .fc-icon { width: 0.7175rem; overflow: visible; }
+.nc-loc-icon { flex: none; width: 0.765rem; height: 0.9rem; overflow: visible; margin-top: 0.12rem; fill: none; stroke: var(--accent-text, var(--accent)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nc-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.5rem; }
+.nc-pill { display: inline-block; box-sizing: border-box; font-size: 0.7rem; line-height: 1; padding: 0.3rem 0.55rem; border-radius: 999px; border: 1px solid transparent; font-weight: 600; }
+/* Centre the letters themselves (cap height), whatever font the computer uses: fonts leave different empty room above and below the text */
+@supports (text-box: trim-both cap alphabetic) {
+  .nc-pill { text-box: trim-both cap alphabetic; padding: 0.4rem 0.55rem; }
+}
+.p-id { letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--accent) 45%, var(--text-primary)); background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.p-size { color: var(--amber-text); background: color-mix(in srgb, var(--amber-text) 12%, transparent); border-color: color-mix(in srgb, var(--amber-text) 35%, transparent); }
+
+/* Settings: "Changes apply to" switch and the "this device only" marks */
+.scopebar { margin: 0 0 0.7rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg-solid); }
+.scopebar .scope-row { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; justify-content: space-between; }
+.scopebar .scope-label { font-weight: 600; font-size: 0.82rem; }
+.scopebar .hint { margin: 0.4rem 0 0; }
+.scope-seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 9px; overflow: hidden; }
+.scope-seg button { border: 0; border-radius: 0; background: transparent; color: var(--text-secondary); padding: 0.38rem 0.9rem; font-size: 0.82rem; cursor: pointer; }
+.scope-seg button.on { background: var(--accent-on); color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--accent-on-border); }
+.dev-badge { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.5rem; font-size: 0.72rem; color: var(--text-primary); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 0.02rem 0.5rem; vertical-align: middle; white-space: nowrap; }
+.dev-badge i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--accent); display: inline-block; }
+.dev-badge button { all: unset; cursor: pointer; color: var(--accent-text, var(--accent)); text-decoration: underline; font-size: 0.72rem; }
+
+/* Settings: the fixed bar and the search results */
+.scope-sticky { position: sticky; top: -1.4rem; z-index: 6; margin: -0.9rem -1.2rem 0.55rem; padding: 0.9rem 1.2rem 0.35rem; background: var(--modal-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); }
+.scope-sticky .scopebar { margin: 0; padding: 0.4rem calc(0.85rem - 1px) 0.4rem 0.85rem; }
+.scope-sticky .scopebar .hint { margin: 0.25rem 0 0; }
+.sr-back { margin: 0 0 0.45rem; }
+.sr-back button { border: 1px solid var(--accent-border); background: var(--accent-soft); color: var(--text-primary); border-radius: 9px; }
+.sr { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; width: 100%; text-align: left; border: 1px solid var(--border-strong); background: var(--bg-solid); color: var(--text-primary); border-radius: 10px; padding: 0.5rem 0.75rem; margin: 0 0 0.4rem; cursor: pointer; }
+.sr:hover, .sr:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.sr-main { display: flex; flex-direction: column; min-width: 0; }
+.sr-title { font-weight: 600; font-size: 0.88rem; }
+.sr-path { font-size: 0.72rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sr-side { display: flex; align-items: center; gap: 0.5rem; flex: none; }
+.sr-value { font-size: 0.74rem; color: var(--text-primary); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 0.05rem 0.6rem; white-space: nowrap; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; }
+.sr-go { color: var(--accent); }
+.ss-hidden { display: none; }
+.setting-row.flash, .section-box.flash { animation: sr-flash 2s ease-out; border-radius: 8px; }
+@keyframes sr-flash { 0%, 55% { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 4px; } 100% { background: transparent; outline: 2px solid transparent; outline-offset: 4px; } }
+
+/* Settings look: one rounded card per group, thin dividers, soft hover, pill dropdowns */
+.settings-modal .section-box { border-radius: 14px; margin: 0 0 0.8rem; }
+.settings-modal .section-box:has(.setting-row) { padding: 0.2rem 0.25rem 0.3rem; }
+.settings-modal .section-box h4 { font-size: 0.72rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin: 0 0 0.5rem; }
+.settings-modal .section-box:has(.setting-row) h4 { margin: 0.7rem 0.6rem 0.1rem; }
+.settings-modal .setting-row { border-radius: 10px; padding: 0.7rem 0.6rem; transition: background 0.15s; }
+.settings-modal .setting-row:hover { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
+.settings-modal .setting-label-line { flex-wrap: wrap; row-gap: 0.25rem; }
+.settings-modal .setting-control select,
+.settings-modal .setting-control input[type='number'] { box-sizing: border-box; height: 2rem; border-radius: 999px; line-height: 1.2; background-color: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-primary); font-weight: 500; }
+.settings-modal .setting-control select { padding: 0 2rem 0 0.85rem; cursor: pointer; }
+.settings-modal .setting-control input[type='number'] { padding: 0 0.7rem; text-align: center; }
+.settings-modal .setting-control select:hover,
+.settings-modal .setting-control input[type='number']:hover { border-color: var(--accent); }
+.settings-modal .setting-control select:focus-visible,
+.settings-modal .setting-control input[type='number']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dev-badge, .sr-value { display: inline-block; }
+@supports (text-box: trim-both cap alphabetic) {
+  .dev-badge, .sr-value { text-box: trim-both cap alphabetic; padding-top: 0.16rem; padding-bottom: 0.16rem; }
+  .dev-badge { display: inline-flex; }
+}
+
+/* thin divider between rows that does not curve with the rounded hover */
+.settings-modal .setting-row { position: relative; border-bottom: 0; }
+.settings-modal .setting-row::after { content: ''; position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0; height: 1px; background: var(--border-hairline); }
+.settings-modal .setting-row:last-of-type::after { display: none; }
+[data-theme='midnight'] .scope-sticky { background: linear-gradient(var(--modal-bg), var(--modal-bg)), var(--bg-solid); }
+
+/* every dropdown in Settings is the same soft pill, also in forms that put the label above (Security, App Lock, Cloud Storage…) */
+.settings-modal select:not([multiple]) { box-sizing: border-box; height: 2rem; border-radius: 999px; line-height: 1.2; padding: 0 2rem 0 0.85rem; background-color: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-primary); font-weight: 500; cursor: pointer; }
+.settings-modal select:not([multiple]):hover { border-color: var(--accent); }
+.settings-modal select:not([multiple]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-modal .field > select { width: auto; max-width: 100%; min-width: min(15rem, 100%); }
+
+/* buttons inside Settings cards: the same soft pill shape as the dropdowns (icon buttons and the small marks keep their own look) */
+.settings-modal .section-box button:not(:has(svg)):not(.info-btn):not(.dev-badge button):not(.scope-seg button):not(.sr):not([role='switch']):not([aria-pressed]) { box-sizing: border-box; min-height: 2rem; border-radius: 999px; padding: 0.2rem 1rem; line-height: 1.2; }
+/* text lines that sit directly in a card of rows line up with the card's title */
+.settings-modal .section-box:has(.setting-row) > p { margin-left: 0.6rem; margin-right: 0.6rem; }
+/* text boxes inside Settings cards: the same soft pill as the dropdowns */
+.settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):not([type='checkbox']):not([type='radio']):not([type='range']) { box-sizing: border-box; min-height: 2rem; border-radius: 999px; line-height: 1.2; padding: 0.2rem 1rem; background-color: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-primary); font-weight: 500; }
+.settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):hover { border-color: var(--accent); }
+.settings-modal .section-box input:is([type='text'],[type='password'],[type='url'],[type='email'],[type='search'],:not([type])):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ID prefix boxes hold at most 11 characters (for example NT-), so they stay short */
+.settings-modal #id-prefix, .settings-modal #bookmark-id-prefix { text-align: center; }
+/* rows whose control is small (ID prefix) keep the control on the right, also on a phone */
+@media (max-width: 560px) { .settings-modal .setting-row.setting-row-inline { flex-direction: row; align-items: flex-start; gap: 0.8rem; } }
+.settings-modal .setting-row-inline .setting-control { flex: 0 0 auto; }
+.settings-modal .setting-row-inline input { width: 6.5rem; padding-left: 0.5rem; padding-right: 0.5rem; }
+.settings-modal .section-box:has(.setting-row) > button.primary { margin: 0.4rem 0.6rem 0.5rem; }
+/* everything that is not a row (bars, totals, notes, buttons) lines up with the card title */
+.settings-modal .section-box:has(.setting-row) > :not(.setting-row):not(h4):not(p):not(button) { margin-left: 0.6rem; margin-right: 0.6rem; }
+/* the line at the top of a tab ("Changes apply immediately...") lines up with the text inside the cards */
+.settings-modal .settings-tab > p.hint:first-child, .settings-modal .settings-tab > p:first-child { margin-left: calc(0.85rem + 1px); margin-right: calc(0.85rem + 1px); }
+/* number boxes in label-above forms (Session length days): the same short pill as the other settings */
+.settings-modal .section-box .field > input[type='number'] { box-sizing: border-box; height: 2rem; width: 8rem; max-width: 100%; border-radius: 999px; line-height: 1.2; padding: 0 0.7rem; text-align: center; background-color: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--text-primary); font-weight: 500; }
+.settings-modal .section-box .field > input[type='number']:hover { border-color: var(--accent); }
+.settings-modal .section-box .field > input[type='number']:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a text line right under a card title, and a form field right under a row, get a little room */
+.settings-modal .section-box:has(.setting-row) > h4 + p { margin-top: 0.4rem !important; }
+.settings-modal .section-box:has(.setting-row) > .setting-row + .field { margin-top: 0.6rem; }
+/* the first line of a row's label is centred on its control (pill, switch), the hint sits below */
+@media (min-width: 561px) { .settings-modal .setting-row .setting-label-line { min-height: 2rem; } }
+@media (max-width: 560px) { .settings-modal .setting-row.setting-row-inline .setting-label-line { min-height: 2rem; } }
+.settings-modal .setting-control:has(> input[type='checkbox'], > [role='switch']) { display: flex; align-items: center; min-height: 2rem; }
+@media (max-width: 560px) { .settings-modal .setting-row.setting-row-inline { align-items: center; } }

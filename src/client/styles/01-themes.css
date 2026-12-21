@@ -24,6 +24,8 @@
   --accent-fill-hover: #4547b0;
   --accent-soft: rgba(99, 102, 241, 0.12);
   --accent-border: rgba(99, 102, 241, 0.34);
+  --accent-on: rgba(115, 120, 232, 0.3); /* "on" state of toggle buttons: clearly on at a glance */
+  --accent-on-border: rgba(115, 120, 232, 0.75);
   --emerald-bg: rgba(16, 185, 129, 0.12);
   --emerald-text: #34d399;
   --amber-bg: rgba(245, 158, 11, 0.12);
@@ -63,6 +65,8 @@
   --accent-fill-hover: #34707f;
   --accent-soft: rgba(127, 184, 201, 0.12);
   --accent-border: rgba(127, 184, 201, 0.3);
+  --accent-on: rgba(127, 184, 201, 0.3); /* "on" state of toggle buttons: clearly on at a glance */
+  --accent-on-border: rgba(127, 184, 201, 0.75);
   --emerald-bg: rgba(74, 222, 128, 0.13);
   --emerald-text: #4ade80;
   --amber-bg: rgba(251, 191, 36, 0.13);
@@ -143,6 +147,8 @@
   --bg-input: #f7f6f2;
   --border-hairline: #e5e7eb;
   --border-strong: #d1d5db;
+  --bar-btn-edge: var(--border-btn); /* small bar buttons: the fill alone is too faint on the light page */
+  --border-btn: #c6cad1; /* buttons need a clearer edge than cards on the light page */
   --text-primary: #18181b;
   --text-secondary: #52525b;
   --text-muted: #71717a;
@@ -150,6 +156,8 @@
   --accent-hover: #4338ca;
   --accent-soft: rgba(79, 70, 229, 0.09);
   --accent-border: rgba(79, 70, 229, 0.26);
+  --accent-on: rgba(79, 70, 229, 0.3); /* "on" state of toggle buttons: clearly on at a glance */
+  --accent-on-border: rgba(79, 70, 229, 0.75);
   --emerald-bg: rgba(5, 150, 105, 0.09);
   --emerald-text: #059669;
   --amber-bg: rgba(217, 119, 6, 0.09);
@@ -157,7 +165,7 @@
   --amber-border: rgba(217, 119, 6, 0.24);
   --display-bg: rgba(2, 132, 199, 0.09);
   --display-text: #0369a1;
-  --display-border: rgba(2, 132, 199, 0.26);
+  --display-border: rgba(2, 132, 199, 0.42);
   --danger-bg: rgba(220, 38, 38, 0.07);
   --danger-text: #dc2626;
   --modal-bg: rgba(255, 255, 255, 0.97);

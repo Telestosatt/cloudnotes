@@ -25,6 +25,10 @@
   border-radius: 8px;
   background: var(--bg-surface);
 }
+/* Daylight: the hairline edge of the toolbar boxes and of the bars under them (callout, table) is too faint on the light page */
+[data-theme='daylight'] .tb-group { border-color: var(--border-btn); }
+[data-theme='daylight'] .tb-btn:not(.on):not(.tb-group .tb-btn) { border-color: var(--border-btn); }
+[data-theme='daylight'] input.tb-title { border-color: var(--border-btn); }
 .tb-group > * + * { position: relative; }
 html[data-toolbar='scroll'] .tb-group { flex-wrap: nowrap; max-width: none; }
 .tb-group > * + *::before {
@@ -115,8 +119,8 @@ html[data-toolbar='scroll'] .tb-group { flex-wrap: nowrap; max-width: none; }
   color: var(--text-primary);
 }
 .tb-btn.on {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--accent-on);
+  border-color: var(--accent-on-border);
   color: var(--text-primary);
 }
 .tb-b {
@@ -179,8 +183,8 @@ html[data-toolbar='scroll'] .tb-group { flex-wrap: nowrap; max-width: none; }
 }
 
 .bar-btn.on {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--accent-on);
+  border-color: var(--accent-on-border);
   color: var(--text-primary);
 }
 .mode-btn {
@@ -195,6 +199,10 @@ html[data-toolbar='scroll'] .tb-group { flex-wrap: nowrap; max-width: none; }
   background: var(--amber-bg);
   border-color: var(--amber-border);
   color: var(--amber-text);
+}
+/* Daylight: the amber edge is too faint on the light page (other amber items keep theirs) */
+[data-theme='daylight'] .mode-btn[data-mode='edit'] {
+  border-color: rgba(217, 119, 6, 0.4);
 }
 .mode-ico {
   width: 14px;

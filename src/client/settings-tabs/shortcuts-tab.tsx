@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { comboFromEvent, DEFAULT_SHORTCUTS, formatShortcut, isReservedShortcut, SHORTCUT_IDS, SHORTCUT_LABELS, updateSettings, useSettings, type Settings, type ShortcutId } from '../settings';
-import { SettingRow, SyncBadge } from './common';
+import { comboFromEvent, DEFAULT_SHORTCUTS, formatShortcut, isReservedShortcut, SHORTCUT_IDS, SHORTCUT_LABELS, updateEditedSettings, useEditSettings, type Settings, type ShortcutId } from '../settings';
+import { SettingRow, SyncBadge, ScopeIntro } from './common';
 import { useEscape } from '../ui-common';
 
 /** Records one key combination. Esc cancels; the key press never reaches the app's own shortcuts. */
@@ -38,8 +38,8 @@ function ShortcutRecorder({ id, value, onChange, error }: { id: ShortcutId; valu
 }
 
 export function ShortcutsTab() {
-  const s = useSettings();
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const s = useEditSettings();
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateEditedSettings({ [key]: value } as Partial<Settings>);
   const [errors, setErrors] = useState<Partial<Record<ShortcutId, string>>>({});
   const shortcutsDefault = SHORTCUT_IDS.every((id) => s.shortcuts[id] === DEFAULT_SHORTCUTS[id]);
   const mac = formatShortcut('Mod') === '⌘';
@@ -62,9 +62,9 @@ export function ShortcutsTab() {
 
   return (
     <div className="settings-tab" data-testid="shortcuts-tab">
-      <p className="hint" style={{ marginTop: 0 }}>
+      <ScopeIntro>
         Changes apply immediately and are kept on the server, so every device you sign in on looks the same. <SyncBadge />
-      </p>
+      </ScopeIntro>
 
       <div className="section-box">
         <h4>Keyboard shortcuts</h4>
@@ -72,7 +72,7 @@ export function ShortcutsTab() {
           Click a shortcut, then press the new keys. A shortcut needs {mac ? '⌘' : 'Ctrl'} or Alt (function keys can stand alone). Esc cancels.
         </p>
         {SHORTCUT_IDS.map((id) => (
-          <SettingRow key={id} id={`sc-${id}`} label={SHORTCUT_LABELS[id].label} hint={SHORTCUT_LABELS[id].hint}>
+          <SettingRow keys={['shortcuts']} key={id} id={`sc-${id}`} label={SHORTCUT_LABELS[id].label} hint={SHORTCUT_LABELS[id].hint}>
             <ShortcutRecorder id={id} value={s.shortcuts[id]} error={errors[id] ?? null} onChange={(c) => assign(id, c)} />
           </SettingRow>
         ))}

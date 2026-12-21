@@ -20,7 +20,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button,
+/* buttons are :where() (zero specificity) so button.primary's white text below can win; the others still win over this */
+:where(button),
 input,
 select,
 textarea {
@@ -31,7 +32,7 @@ textarea {
 /* :where() keeps these defaults at zero specificity so component classes always win */
 :where(button) {
   cursor: pointer;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-btn, var(--border));
   background: var(--bg-surface);
   border-radius: 8px;
   padding: 0.5rem 0.9rem;

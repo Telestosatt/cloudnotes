@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { AppLockSection } from '../app-lock-settings';
 import { api, ApiError, type SecurityStatus } from '../api';
 import { PasswordInput } from '../ui-common';
+import { SettingRow } from './common';
 
 export function SecurityTab({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [status, setStatus] = useState<SecurityStatus | null>(null);
@@ -293,8 +294,7 @@ export function SecurityTab({ onUnauthorized }: { onUnauthorized: () => void }) 
           longer than {status?.maxSessionDays ?? 90} days in total. The default is 7 days. It applies to your next sign-ins and to this
           session now; devices that are already signed in keep the length they signed in with.
         </p>
-        <div className="field">
-          <label htmlFor="session-days">Days (1 to {status?.maxSessionDays ?? 90})</label>
+        <SettingRow id="session-days" label={`Days (1 to ${status?.maxSessionDays ?? 90})`} inline>
           <input
             id="session-days"
             type="number"
@@ -306,7 +306,7 @@ export function SecurityTab({ onUnauthorized }: { onUnauthorized: () => void }) 
             value={daysText}
             onChange={(e) => setDaysText(e.target.value)}
           />
-        </div>
+        </SettingRow>
         <div className="field">
           <label htmlFor="session-pw">Current app password</label>
           <PasswordInput id="session-pw" autoComplete="current-password" required value={daysPassword} onChange={(e) => setDaysPassword(e.target.value)} />

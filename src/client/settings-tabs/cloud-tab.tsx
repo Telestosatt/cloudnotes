@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type DavPublicProfile, type NotesConfig, type BookmarksConfig } from '../api';
 import { PasswordInput, lastOf } from '../ui-common';
+import { SettingRow } from './common';
 
 export function CloudStorageTab({
   onUnauthorized,
@@ -374,8 +375,7 @@ function NoteIdSettings({ onUnauthorized }: { onUnauthorized: () => void }) {
     <form className="section-box" onSubmit={handleSave}>
       <h4>Note IDs</h4>
       {notice && <div className={`banner ${notice.kind}`}>{notice.text}</div>}
-      <div className="field">
-        <label htmlFor="id-prefix">ID prefix</label>
+      <SettingRow id="id-prefix" label="ID prefix" hint="Letters or digits, ending with “-” (default NT-). Applies to new notes only; existing notes keep their IDs, and a note keeps its ID when its title changes." inline>
         <input
           id="id-prefix"
           value={prefix}
@@ -385,11 +385,7 @@ function NoteIdSettings({ onUnauthorized }: { onUnauthorized: () => void }) {
           autoComplete="off"
           disabled={!cfg}
         />
-        <div className="hint">
-          Letters or digits, ending with “-” (default NT-). Applies to new notes only; existing notes keep their IDs, and a note
-          keeps its ID when its title changes.
-        </div>
-      </div>
+      </SettingRow>
       <button type="submit" className="primary" disabled={busy || !cfg}>
         Save prefix
       </button>
@@ -437,8 +433,7 @@ function BookmarkIdSettings({ onUnauthorized }: { onUnauthorized: () => void }) 
     <form className="section-box" onSubmit={handleSave}>
       <h4>Bookmark IDs</h4>
       {notice && <div className={`banner ${notice.kind}`}>{notice.text}</div>}
-      <div className="field">
-        <label htmlFor="bookmark-id-prefix">ID prefix</label>
+      <SettingRow id="bookmark-id-prefix" label="ID prefix" hint="Letters or digits, ending with “-” (default BM-). Applies to new bookmarks only, once that feature ships; existing bookmarks would keep their IDs the same way notes do." inline>
         <input
           id="bookmark-id-prefix"
           value={prefix}
@@ -448,11 +443,7 @@ function BookmarkIdSettings({ onUnauthorized }: { onUnauthorized: () => void }) 
           autoComplete="off"
           disabled={!cfg}
         />
-        <div className="hint">
-          Letters or digits, ending with “-” (default BM-). Applies to new bookmarks only, once that feature ships; existing
-          bookmarks would keep their IDs the same way notes do.
-        </div>
-      </div>
+      </SettingRow>
       <button type="submit" className="primary" disabled={busy || !cfg}>
         Save prefix
       </button>

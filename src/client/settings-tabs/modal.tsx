@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AiUsageChip, useAiUsage } from '../ai-usage-ui';
 import { EditorFilesTab, OpeningTab } from './editor-tabs';
 import { TrashTab } from './trash-tab';
@@ -11,6 +11,7 @@ import { IndexCacheTab, SearchTab, StorageTab } from './storage-tabs';
 import { AppearanceTab, EmbeddedTab, LayoutTab, PwaTab } from './look-tabs';
 import { CloudStorageTab } from './cloud-tab';
 import { SecurityTab } from './security-tab';
+import { ScopeBar } from './common';
 
 export type SettingsTabId = 'layout' | 'opening' | 'editor' | 'appearance' | 'files' | 'embedded' | 'ai' | 'shortcuts' | 'templates' | 'storage' | 'search' | 'cache' | 'pdf' | 'trash' | 'cloud' | 'security' | 'pwa';
 
@@ -33,6 +34,50 @@ const SETTINGS_TABS: readonly (readonly [SettingsTabId, string])[] = [
   ['security', 'Security'],
   ['pwa', 'PWA'],
 ];
+
+/** The tabs that have the "Changes apply to" bar. The others (Embedded, Templates, Storage, Trash, Cloud Storage, Security, PWA) are always shared. */
+const SWITCH_TABS: ReadonlySet<SettingsTabId> = new Set<SettingsTabId>(['layout', 'opening', 'editor', 'appearance', 'files', 'ai', 'shortcuts', 'search', 'cache', 'pdf']);
+const tabLabel = (id: SettingsTabId) => SETTINGS_TABS.find(([t]) => t === id)?.[1] ?? id;
+
+type Hit = { tab: SettingsTabId; kind: 'row' | 'box'; label: string; hint: string; value: string; index: number };
+
+const itemLabel = (el: HTMLElement, kind: 'row' | 'box') =>
+  (kind === 'box' ? el.querySelector('h4')?.textContent : el.querySelector('.setting-label-line label, .setting-label-line > span')?.textContent)?.trim() ?? '';
+
+/** What a control shows right now, as short text for a search result. */
+function controlValue(row: HTMLElement): string {
+  const c = row.querySelector('.setting-control') ?? row;
+  const sel = c.querySelector('select');
+  if (sel) return (sel.selectedOptions[0]?.textContent ?? '').replace(/\s*\(default\)/, '').trim();
+  const box = c.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  if (box) return box.checked ? 'On' : 'Off';
+  const input = c.querySelector<HTMLInputElement>('input:not([type="checkbox"]):not([type="radio"]):not([type="file"])');
+  if (input && input.type !== 'password') return input.value.slice(0, 24);
+  return '';
+}
+
+/** The settings that are left on screen after the search filter, as a list of results. */
+function collectHits(root: HTMLElement): Hit[] {
+  const out: Hit[] = [];
+  root.querySelectorAll<HTMLElement>('[data-stab]:not([hidden])').forEach((block) => {
+    const tab = block.dataset.stab as SettingsTabId;
+    const tabEl = block.querySelector('.settings-tab');
+    if (!tabEl) return;
+    const boxes = Array.from(tabEl.querySelectorAll<HTMLElement>('.section-box'));
+    const rows = Array.from(tabEl.querySelectorAll<HTMLElement>('.setting-row'));
+    boxes.forEach((box, index) => {
+      if (box.hidden || box.querySelector('.setting-row')) return;
+      out.push({ tab, kind: 'box', label: itemLabel(box, 'box'), hint: '', value: '', index });
+    });
+    rows.forEach((row, index) => {
+      if (row.hidden || row.closest('[hidden]')) return;
+      const label = itemLabel(row, 'row');
+      if (!label) return;
+      out.push({ tab, kind: 'row', label, hint: (row.querySelector('.setting-text .hint')?.textContent ?? '').trim().slice(0, 90), value: controlValue(row), index });
+    });
+  });
+  return out;
+}
 
 /**
  * Settings search: shows only the settings (rows and boxes) whose words match, from every tab at once. It works on the
@@ -108,6 +153,9 @@ export function SettingsModal({
   const [tab, setTab] = useState<SettingsTabId>(initialTab ?? 'appearance');
   const [query, setQuery] = useState('');
   const [left, setLeft] = useState<number | null>(null);
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [backTo, setBackTo] = useState('');
+  const [jump, setJump] = useState<Hit | null>(null);
   const aiUsage = useAiUsage(tab === 'ai' || query.trim() !== '');
   const bodyRef = useRef<HTMLDivElement>(null);
   const searching = query.trim() !== '';
@@ -152,12 +200,37 @@ export function SettingsModal({
   useLayoutEffect(() => {
     const root = bodyRef.current;
     if (!searching || !root) return setLeft(null);
-    const run = () => setLeft(filterSettingsDom(root, query));
+    const run = () => {
+      setLeft(filterSettingsDom(root, query));
+      const next = collectHits(root);
+      setHits((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+    };
     run();
     const mo = new MutationObserver(run);
     mo.observe(root, { childList: true, subtree: true, characterData: true });
     return () => mo.disconnect();
   }, [searching, query]);
+
+  // After a click on a search result: scroll to that setting and mark it for a moment.
+  useEffect(() => {
+    if (!jump || searching) return;
+    let tries = 0;
+    let timer: number | undefined;
+    const find = () => {
+      const tabEl = document.querySelector('.settings-modal .settings-tab');
+      const items = tabEl ? Array.from(tabEl.querySelectorAll<HTMLElement>(jump.kind === 'box' ? '.section-box' : '.setting-row')) : [];
+      const target = items.find((el) => itemLabel(el, jump.kind) === jump.label) ?? items[jump.index];
+      if (target) {
+        target.scrollIntoView({ block: 'center' });
+        target.classList.add('flash');
+        window.setTimeout(() => target.classList.remove('flash'), 2000);
+        setJump(null);
+      } else if (++tries < 20) timer = window.setTimeout(find, 50);
+      else setJump(null);
+    };
+    find();
+    return () => window.clearTimeout(timer);
+  }, [jump, searching, tab]);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -171,7 +244,10 @@ export function SettingsModal({
             placeholder="Search settings…"
             aria-label="Search settings"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setBackTo('');
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && query) {
                 e.preventDefault();
@@ -193,6 +269,7 @@ export function SettingsModal({
               className={`tab-btn ${!searching && tab === id ? 'active' : ''}`}
               onClick={() => {
                 setQuery('');
+                setBackTo('');
                 setTab(id);
               }}
             >
@@ -202,24 +279,62 @@ export function SettingsModal({
           ))}
         </div>
 
+        {!searching && (backTo || SWITCH_TABS.has(tab)) && (
+          <div className="scope-sticky" data-testid="scope-sticky">
+            {backTo && (
+              <div className="sr-back">
+                <button
+                  type="button"
+                  data-testid="settings-back"
+                  onClick={() => {
+                    setQuery(backTo);
+                    setBackTo('');
+                  }}
+                >
+                  ← Back to results for “{backTo}”
+                </button>
+              </div>
+            )}
+            {SWITCH_TABS.has(tab) && <ScopeBar />}
+          </div>
+        )}
+
         {searching ? (
           <div ref={bodyRef} className="settings-results" data-testid="settings-results">
             {left === 0 && <p className="hint" data-testid="settings-none">No setting matches “{query.trim()}”.</p>}
-            {SETTINGS_TABS.map(([id, label]) => (
-              <div key={id} data-stab={id} className="ss-block">
-                <button
-                  type="button"
-                  className="ss-head"
-                  onClick={() => {
-                    setQuery('');
-                    setTab(id);
-                  }}
-                >
-                  {label} <span aria-hidden="true">›</span>
-                </button>
-                {renderTab(id)}
-              </div>
+            {hits.map((h, i) => (
+              <button
+                key={`${h.tab}-${i}`}
+                type="button"
+                className="sr"
+                data-testid="settings-hit"
+                onClick={() => {
+                  setBackTo(query.trim());
+                  setQuery('');
+                  setTab(h.tab);
+                  setJump(h);
+                }}
+              >
+                <span className="sr-main">
+                  <span className="sr-title">{h.label}</span>
+                  <span className="sr-path">
+                    {tabLabel(h.tab)}
+                    {h.hint ? ` › ${h.hint}` : ''}
+                  </span>
+                </span>
+                <span className="sr-side">
+                  {h.value && <span className="sr-value">{h.value}</span>}
+                  <span className="sr-go" aria-hidden="true">›</span>
+                </span>
+              </button>
             ))}
+            <div className="ss-hidden" aria-hidden="true">
+              {SETTINGS_TABS.map(([id]) => (
+                <div key={id} data-stab={id} className="ss-block">
+                  {renderTab(id)}
+                </div>
+              ))}
+            </div>
           </div>
         ) : (
           renderTab(tab)

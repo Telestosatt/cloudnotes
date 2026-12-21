@@ -1,24 +1,24 @@
-import { DEFAULT_SETTINGS, updateSettings, useSettings, type Settings } from '../settings';
+import { DEFAULT_SETTINGS, updateEditedSettings, useEditSettings, type Settings } from '../settings';
 import { AI_MODELS, AI_WORDS_DEFAULT, AI_WORDS_MAX, AI_WORDS_MIN, AI_WORDS_PRESETS, FREE_NEURONS_PER_DAY, estimateNeurons } from '../../shared/rewrite';
 import { FREE_MINUTES_PER_DAY, VOICE_TYPE_MAX_MINUTES, VOICE_TYPE_MIN_MINUTES } from '../../shared/transcribe';
 import { AiUsageCard, type AiUsageState } from '../ai-usage-ui';
-import { AI_KEYS, MinutesChoice, NumberChoice, SettingRow, SyncBadge, TabReset } from './common';
+import { AI_KEYS, MinutesChoice, NumberChoice, SettingRow, SyncBadge, TabReset, ScopeIntro } from './common';
 
 /** The AI tools (Voice typing, Tidy up / Summarize / Bullet points): the limits and the model. */
 export function AiTab({ usage }: { usage: AiUsageState }) {
-  const s = useSettings();
-  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateSettings({ [key]: value } as Partial<Settings>);
+  const s = useEditSettings();
+  const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateEditedSettings({ [key]: value } as Partial<Settings>);
   return (
     <div className="settings-tab" data-testid="ai-tab">
-      <p className="hint" style={{ marginTop: 0 }}>
+      <ScopeIntro>
         Changes apply immediately and are kept on the server. <SyncBadge />
-      </p>
+      </ScopeIntro>
 
       <AiUsageCard state={usage} model={s.aiModel} />
 
       <div className="section-box">
         <h4>Tidy up, Summarize and Bullet points</h4>
-        <SettingRow
+        <SettingRow keys={['aiModel']}
           id="set-aimodel"
           label="Tidy up and Summarize: AI model"
           hint={`Which AI model writes the result of Tidy up, Summarize and Bullet points. The neurons shown are for a 287-word note run through all three kinds. The cost is counted against the free 10,000 AI neurons a day (shared with Voice typing and Transcribe). Your choice is used right away; no server setting needs changing.`}
@@ -64,7 +64,7 @@ export function AiTab({ usage }: { usage: AiUsageState }) {
             ))}
           </select>
         </SettingRow>
-        <SettingRow
+        <SettingRow keys={['aiMaxWords', 'aiModel']}
           id="set-aimax"
           label="Tidy up and Summarize: longest text"
           hint={`The most words one Tidy up, Summarize or Bullet points run may send (from ${AI_WORDS_MIN.toLocaleString('en-US')} to ${AI_WORDS_MAX.toLocaleString('en-US')}); a longer text is not sent, and you are asked to select a smaller part. A full-size run of ${s.aiMaxWords.toLocaleString('en-US')} words uses about ${Math.max(1, Math.round((estimateNeurons(s.aiMaxWords, 'tidy', s.aiModel) / FREE_NEURONS_PER_DAY) * 100))}% of the free daily AI allowance (shared with Voice typing and Transcribe). It is a rough estimate.${s.aiMaxWords > 5000 ? ' Very long text may lose detail: a summary of a huge note is better done in two parts.' : ''}`}
@@ -75,7 +75,7 @@ export function AiTab({ usage }: { usage: AiUsageState }) {
 
       <div className="section-box">
         <h4>Voice typing</h4>
-        <SettingRow
+        <SettingRow keys={['voiceTypeMinutes']}
           id="set-voicetype"
           label="Voice typing: longest take"
           hint={`Voice typing stops and sends by itself after this long (you can stop it sooner). From ${VOICE_TYPE_MIN_MINUTES} to ${VOICE_TYPE_MAX_MINUTES} minutes. ${s.voiceTypeMinutes} min uses about ${Math.max(1, Math.round((s.voiceTypeMinutes / FREE_MINUTES_PER_DAY) * 100))}% of the free daily allowance of speech-to-text (about ${FREE_MINUTES_PER_DAY} minutes a day, shared with Transcribe). The text comes back after you stop, so a long take means a longer wait.`}

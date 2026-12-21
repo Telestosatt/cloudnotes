@@ -1990,9 +1990,10 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
   useEffect(() => {
     if (!q) resetListOpts();
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  // All notes has its own quick sort on the screen; it lasts until the page is reloaded and never changes Settings.
-  const [allSort, setAllSort] = useState<{ by: Settings['noteSort']; reverse: boolean } | null>(null);
-  const sortNow = view === 'all' && allSort ? allSort : { by: settings.noteSort, reverse: settings.noteSortReverse };
+  // The quick sort next to the search box (All notes, a folder, Favorites) lasts until the page is reloaded and never changes Settings.
+  // Recently saved / opened are ordered by time on purpose and have no sort button.
+  const [quickSort, setQuickSort] = useState<{ by: Settings['noteSort']; reverse: boolean } | null>(null);
+  const sortNow = quickSort ?? { by: settings.noteSort, reverse: settings.noteSortReverse };
   const noteOrder = useMemo(() => {
     // usual direction: A–Z, newest first, largest first; "reverse" is the opposite. Ties always fall back to A–Z.
     const flip = sortNow.reverse ? -1 : 1;
@@ -2348,17 +2349,6 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                       · {formatBytes(folderTotals.bytes)}
                     </span>
                   ))}
-                {view === 'all' && (
-                  <SortMenu
-                    by={sortNow.by}
-                    reverse={sortNow.reverse}
-                    orderLabels={SORT_ORDER_LABELS}
-                    changed={!!allSort && (allSort.by !== settings.noteSort || allSort.reverse !== settings.noteSortReverse)}
-                    onBy={(by) => setAllSort({ by, reverse: sortNow.reverse })}
-                    onReverse={(reverse) => setAllSort({ by: sortNow.by, reverse })}
-                    onReset={() => setAllSort(null)}
-                  />
-                )}
                 <button type="button" className="list-collapse-btn" title="Hide the note list (more room to write)" aria-label="Hide the note list" onClick={() => updateSettings({ listCollapsed: true })}>
                   <ChevronLeftIcon />
                 </button>
@@ -2372,24 +2362,39 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
             >
               + New Note
             </button>
-            <input
-              className="filter-input"
-              type="search"
-              placeholder={inFolderView ? 'Search this folder and its subfolders…' : 'Search this list…'}
-              aria-label={inFolderView ? 'Search notes in this folder and its subfolders' : 'Search notes in this list'}
-              value={filter}
-              list="cn-recent-searches"
-              onChange={(e) => setFilter(e.target.value)}
-              onBlur={() => rememberSearch(filter)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') rememberSearch(filter);
-                if (e.key === 'Escape') setFilter('');
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault();
-                  document.querySelector<HTMLButtonElement>('.cards button.card-note')?.focus();
-                }
-              }}
-            />
+            <div className="list-search-row">
+              <input
+                className="filter-input"
+                type="search"
+                placeholder={inFolderView ? 'Search this folder…' : 'Search this list…'}
+                title={inFolderView ? 'Searches this folder and its subfolders' : undefined}
+                aria-label={inFolderView ? 'Search notes in this folder and its subfolders' : 'Search notes in this list'}
+                value={filter}
+                list="cn-recent-searches"
+                onChange={(e) => setFilter(e.target.value)}
+                onBlur={() => rememberSearch(filter)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') rememberSearch(filter);
+                  if (e.key === 'Escape') setFilter('');
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    document.querySelector<HTMLButtonElement>('.cards button.card-note')?.focus();
+                  }
+                }}
+              />
+              {(view === 'all' || view === 'folder' || view === 'favorites') && (
+                <SortMenu
+                  by={sortNow.by}
+                  reverse={sortNow.reverse}
+                  orderLabels={SORT_ORDER_LABELS}
+                  changed={!!quickSort && (quickSort.by !== settings.noteSort || quickSort.reverse !== settings.noteSortReverse)}
+                  note={inFolderView && q && sidx.records.length > 0 ? 'Search results: best match first' : undefined}
+                  onBy={(by) => setQuickSort({ by, reverse: sortNow.reverse })}
+                  onReverse={(reverse) => setQuickSort({ by: sortNow.by, reverse })}
+                  onReset={() => setQuickSort(null)}
+                />
+              )}
+            </div>
             <datalist id="cn-recent-searches">
               {readRecentSearches().map((r) => (
                 <option key={r} value={r} />
@@ -2489,10 +2494,10 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
                   <div className="card-meta">
                     <span className="mono id-chip">{n.id}</span>
                     <span>{fmtDay(n.updated)}</span>
-                    {!inFolderView && !q && <span className="card-folder" title={n.folder || rootLabel}>{n.folder ? lastOf(n.folder) : rootLabel}</span>}
+                    {!inFolderView && !q && <span className="card-folder">{n.folder ? lastOf(n.folder) : rootLabel}</span>}
                   </div>
                   {q && (inFolderView ? n.folder !== folder : true) && (
-                    <div className="card-path" title={[rootLabel, ...n.folder.split('/').filter(Boolean)].join(' / ')}>
+                    <div className="card-path">
                       {[rootLabel, ...n.folder.split('/').filter(Boolean)].join(' / ')}
                     </div>
                   )}

@@ -1,13 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { getMediaLimits } from '../media';
 import { MAX_MB, MIN_MB } from '../../shared/media';
-import { DEFAULT_SETTINGS, updateSettings, useSettings, useSyncState, type Settings, type SyncState } from '../settings';
+import { DEFAULT_SETTINGS, clearDeviceKeys, setEditScope, updateEditedSettings, useEditScope, useEditSettings, useOverrides, useSyncState, type Settings, type SyncState } from '../settings';
 import { VOICE_TYPE_MAX_MINUTES, VOICE_TYPE_MIN_MINUTES, VOICE_TYPE_PRESETS } from '../../shared/transcribe';
 
 /** "Reset this tab to defaults": only the settings of the tab it sits in (Cloud Storage and Security are never part of it). */
 export function TabReset({ keys, name }: { keys: (keyof Settings)[]; name: string }) {
-  const s = useSettings();
-  const isDefault = keys.every((k) => s[k] === DEFAULT_SETTINGS[k]);
+  const s = useEditSettings();
+  const scope = useEditScope();
+  const own = useOverrides();
+  if (scope === 'device') {
+    const mine = keys.filter((k) => k in own);
+    return (
+      <div className="settings-reset-row" data-testid="tab-reset">
+        <span className="hint">Puts this device's own {name} values back to the shared ones.</span>
+        <button type="button" disabled={mine.length === 0} onClick={() => clearDeviceKeys(keys)}>
+          Use the shared {name} settings here
+        </button>
+      </div>
+    );
+  }
+  const isDefault = keys.every((k) => JSON.stringify(s[k]) === JSON.stringify(DEFAULT_SETTINGS[k]));
   return (
     <div className="settings-reset-row" data-testid="tab-reset">
       <span className="hint">Puts only the settings on this tab back to their defaults.</span>
@@ -15,12 +28,75 @@ export function TabReset({ keys, name }: { keys: (keyof Settings)[]; name: strin
         type="button"
         disabled={isDefault}
         onClick={() => {
-          if (window.confirm(`Reset the ${name} settings to their defaults?\n\nOnly the settings on this tab change.`)) updateSettings(Object.fromEntries(keys.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<Settings>);
+          if (window.confirm(`Reset the ${name} settings to their defaults?\n\nOnly the settings on this tab change.`)) updateEditedSettings(Object.fromEntries(keys.map((k) => [k, DEFAULT_SETTINGS[k]])) as Partial<Settings>);
         }}
       >
         Reset {name} to defaults
       </button>
     </div>
+  );
+}
+
+/** The two buttons: a change is saved for all devices (on the server) or for this device only (in this browser). */
+export function ScopeSwitch() {
+  const scope = useEditScope();
+  return (
+    <div className="scope-row">
+      <span className="scope-label" id="scope-label">Changes apply to</span>
+      <span className="scope-seg" role="group" aria-labelledby="scope-label">
+        <button type="button" data-testid="scope-all" className={scope === 'all' ? 'on' : ''} aria-pressed={scope === 'all'} onClick={() => setEditScope('all')}>
+          All devices
+        </button>
+        <button type="button" data-testid="scope-device" className={scope === 'device' ? 'on' : ''} aria-pressed={scope === 'device'} onClick={() => setEditScope('device')}>
+          This device only
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** The tab's own intro line. (The "Changes apply to" bar is not part of the tab: the Settings window keeps it fixed on screen.) */
+export function ScopeIntro({ children }: { children: React.ReactNode }) {
+  const scope = useEditScope();
+  if (scope === 'device') return null;
+  return (
+    <p className="hint" style={{ marginTop: 0 }}>
+      {children}
+    </p>
+  );
+}
+
+/** The fixed bar under the tab buttons: a change is saved for all devices (on the server) or for this device only (in this browser). */
+export function ScopeBar() {
+  const scope = useEditScope();
+  return (
+    <div className="scopebar" data-testid="scopebar">
+      <ScopeSwitch />
+      <p className="hint">{scope === 'all' ? 'Kept on the server: every device follows.' : 'Saved in this browser only. Your other devices are not touched.'}</p>
+    </div>
+  );
+}
+
+/** A small mark on a row whose value this device keeps for itself. */
+function DeviceMark({ keys }: { keys: (keyof Settings)[] }) {
+  const scope = useEditScope();
+  const own = useOverrides();
+  const mine = keys.filter((k) => k in own);
+  if (mine.length === 0) return null;
+  return (
+    <span className="dev-badge" data-testid="device-mark" title={scope === 'all' ? 'This device keeps its own value, so a change for all devices does not show here.' : undefined}>
+      <i aria-hidden="true" />
+      {scope === 'device' ? (
+        <>
+          This device only{' '}
+          <button type="button" onClick={() => clearDeviceKeys(mine)}>
+            Use shared
+          </button>
+        </>
+      ) : (
+        'This device keeps its own'
+      )}
+    </span>
   );
 }
 
@@ -178,13 +254,14 @@ export const MinutesChoice = ({ id, value, onChange }: { id: string; value: numb
   <NumberChoice id={id} value={value} onChange={onChange} presets={VOICE_TYPE_PRESETS} min={VOICE_TYPE_MIN_MINUTES} max={VOICE_TYPE_MAX_MINUTES} def={5} unit="minutes" label="Minutes" />
 );
 
-export function SettingRow({ id, label, hint, info, children }: { id: string; label: string; hint?: string; info?: React.ReactNode; children: React.ReactNode }) {
+export function SettingRow({ id, label, hint, info, keys, inline, children }: { id: string; label: string; hint?: string; info?: React.ReactNode; keys?: (keyof Settings)[]; inline?: boolean; children: React.ReactNode }) {
   const [showInfo, setShowInfo] = useState(false);
   return (
-    <div className="setting-row">
+    <div className={inline ? 'setting-row setting-row-inline' : 'setting-row'}>
       <div className="setting-text">
         <div className="setting-label-line">
           <label htmlFor={id}>{label}</label>
+          {keys && <DeviceMark keys={keys} />}
           {info && (
             <button type="button" className="info-btn" aria-label={`More about: ${label}`} aria-expanded={showInfo} onClick={() => setShowInfo((v) => !v)}>
               ⓘ

@@ -61,7 +61,43 @@ export function applySettings(s: Settings, root: HTMLElement = document.document
   root.dataset.list = s.listCollapsed ? 'collapsed' : 'open';
 }
 
-let current: Settings = readCache();
+/**
+ * Settings this device may keep for itself (the look, layout, editing, media, AI, search, cache, PDF and shortcut choices
+ * of the Settings tabs that carry the "This device only" switch). They are saved in this browser only and never sent to the
+ * server. Not in the list on purpose: cloud storage, security, trash, templates and the allowed embed sites stay shared.
+ */
+export const DEVICE_KEYS: readonly (keyof Settings)[] = [
+  'editorFont', 'editorSize', 'editorLeading', 'editorLeadingCustom', 'editorWidth', 'focusWidth', 'spellcheck', 'sectionMaxDepth', 'toolbarLayout', 'autosaveSeconds', 'captionAlign',
+  'readingWidth', 'rememberFolds', 'resumeMode', 'resumeAwayMinutes', 'openMode',
+  'sidebarWidth', 'listWidth', 'listCollapsed', 'foldersCollapsed', 'noteSort', 'noteSortReverse', 'listDensity', 'showSnippets', 'showNoteIds',
+  'showStatusBar', 'backlinksOpen', 'readingProgress', 'readingTimeLeft', 'softText',
+  'singleFileMb', 'imageView', 'bigFiles', 'partSizeMb', 'recordQuality', 'recordBackup', 'noteMaxMb',
+  'voiceTypeMinutes', 'aiModel', 'aiMaxWords',
+  'searchOptions', 'recentDays', 'cacheOpenedDays', 'cacheSavedDays', 'cacheMaxMb', 'cachePictureMb',
+  'pdfAsk', 'pdfId', 'pdfPath', 'pdfCreated', 'pdfUpdated', 'pdfExported', 'pdfFileId', 'pdfPageNumbers', 'pdfAndroid',
+  'shortcuts',
+];
+const isDeviceKey = (k: string): k is keyof Settings => (DEVICE_KEYS as readonly string[]).includes(k);
+const DKEY = 'cn-device-settings';
+
+/** The values this device keeps for itself, read back from the browser (a damaged value is dropped, never trusted). */
+function readOverrides(base: Settings): Partial<Settings> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DKEY) ?? '{}') as Record<string, unknown>;
+    if (!raw || typeof raw !== 'object') return {};
+    const clean = sanitizeSettings({ ...base, ...raw });
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(raw)) if (isDeviceKey(k)) out[k] = clean[k];
+    return out as Partial<Settings>;
+  } catch {
+    return {};
+  }
+}
+
+let shared: Settings = readCache();
+let overrides: Partial<Settings> = readOverrides(shared);
+const withOverrides = (): Settings => sanitizeSettings({ ...shared, ...overrides });
+let current: Settings = withOverrides();
 let sync: SyncState = 'local';
 let touched = false; // changed in this page before the server's copy arrived
 let timer: number | undefined;
@@ -71,7 +107,8 @@ applySettings(current); // before the first paint
 
 function cache() {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, settings: current }));
+    localStorage.setItem(KEY, JSON.stringify({ version: VERSION, settings: shared }));
+    localStorage.setItem(DKEY, JSON.stringify(overrides));
   } catch {
     /* private mode or full storage: the settings still apply until the page is closed */
   }
@@ -82,7 +119,7 @@ async function push() {
   sync = 'saving';
   notify();
   try {
-    await api.saveSettings(current);
+    await api.saveSettings(shared);
     sync = 'saved';
   } catch {
     sync = 'error';
@@ -100,15 +137,59 @@ export const getSettings = (): Settings => current;
 export const getSyncState = (): SyncState => sync;
 
 function adopt(next: Settings) {
-  current = next;
+  shared = next;
+  current = withOverrides();
+  applySettings(current);
+  cache();
+}
+function adoptOverrides(next: Partial<Settings>) {
+  overrides = next;
+  current = withOverrides();
   applySettings(current);
   cache();
 }
 
+/** A change from anywhere in the app: a setting this device keeps for itself changes there, the others change for all devices. */
 export function updateSettings(patch: Partial<Settings>) {
+  const mine: Partial<Settings> = {};
+  const rest: Partial<Settings> = {};
+  for (const [k, v] of Object.entries(patch)) (k in overrides ? mine : rest)[k as keyof Settings] = v as never;
+  if (Object.keys(mine).length) adoptOverrides({ ...overrides, ...pick(sanitizeSettings({ ...current, ...mine }), Object.keys(mine) as (keyof Settings)[]) });
+  if (Object.keys(rest).length) updateShared(rest);
+  notify();
+}
+const pick = (s: Settings, keys: (keyof Settings)[]): Partial<Settings> => Object.fromEntries(keys.map((k) => [k, s[k]])) as Partial<Settings>;
+function updateShared(patch: Partial<Settings>) {
   touched = true;
-  adopt(sanitizeSettings({ ...current, ...patch }));
+  adopt(sanitizeSettings({ ...shared, ...patch }));
   schedulePush();
+}
+
+// ---- The Settings window: "All devices" or "This device only" ----
+export type EditScope = 'all' | 'device';
+let editScope: EditScope = 'all';
+export const getEditScope = (): EditScope => editScope;
+export function setEditScope(next: EditScope) {
+  editScope = next;
+  notify();
+}
+export const getOverrides = (): Partial<Settings> => overrides;
+/** What the Settings window shows: the shared values for "All devices", this device's own for "This device only". */
+export const getEditedSettings = (): Settings => (editScope === 'all' ? shared : current);
+
+/** A change made in the Settings window, saved where the switch says: for all devices, or in this browser only. */
+export function updateEditedSettings(patch: Partial<Settings>) {
+  if (editScope === 'all') {
+    updateShared(patch);
+  } else {
+    const mine = Object.fromEntries(Object.entries(patch).filter(([k]) => isDeviceKey(k)));
+    adoptOverrides({ ...overrides, ...pick(sanitizeSettings({ ...current, ...mine }), Object.keys(mine) as (keyof Settings)[]) });
+  }
+  notify();
+}
+/** Back to the shared value on this device, for these settings. */
+export function clearDeviceKeys(keys: readonly (keyof Settings)[]) {
+  adoptOverrides(Object.fromEntries(Object.entries(overrides).filter(([k]) => !(keys as readonly string[]).includes(k))) as Partial<Settings>);
   notify();
 }
 
@@ -134,7 +215,7 @@ export async function loadServerSettings(): Promise<void> {
       adopt(settings);
       sync = 'saved';
     } else {
-      const isDefault = JSON.stringify(current) === JSON.stringify(DEFAULT_SETTINGS);
+      const isDefault = JSON.stringify(shared) === JSON.stringify(DEFAULT_SETTINGS);
       if (isDefault) sync = 'saved';
       else await push();
     }
@@ -152,6 +233,15 @@ export const subscribeSettings = (l: () => void) => {
 export function useSettings(): Settings {
   return useSyncExternalStore(subscribeSettings, getSettings, getSettings);
 }
+export function useEditSettings(): Settings {
+  return useSyncExternalStore(subscribeSettings, getEditedSettings, getEditedSettings);
+}
+export function useEditScope(): EditScope {
+  return useSyncExternalStore(subscribeSettings, getEditScope, getEditScope);
+}
+export function useOverrides(): Partial<Settings> {
+  return useSyncExternalStore(subscribeSettings, getOverrides, getOverrides);
+}
 export function useSyncState(): SyncState {
   return useSyncExternalStore(subscribeSettings, getSyncState, getSyncState);
 }
@@ -162,9 +252,12 @@ export function resetSettingsLocally() {
   timer = undefined;
   touched = false;
   sync = 'local';
+  overrides = {};
+  editScope = 'all';
   adopt({ ...DEFAULT_SETTINGS, shortcuts: { ...DEFAULT_SETTINGS.shortcuts } });
   try {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(DKEY);
   } catch {
     /* ignore */
   }
@@ -173,7 +266,9 @@ export function resetSettingsLocally() {
 
 /** For tests only: re-read the cache, as a page reload would. */
 export function reloadSettingsFromStorage() {
-  adopt(readCache());
+  const base = readCache();
+  overrides = readOverrides(base);
+  adopt(base);
   notify();
 }
 

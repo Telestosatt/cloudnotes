@@ -2236,10 +2236,11 @@ const themedPage = async (theme: (typeof THEME_IDS)[number], width = 1200, heigh
     await pg.locator('.tree-name', { hasText: /^Folds$/ }).first().click();
     const card = pg.locator('button.card-note', { hasText: 'Info note' }).first();
     await card.hover();
-    await pg.waitForSelector('.cn-card .nc-title', { timeout: 4000 });
+    await pg.waitForSelector('.cn-card .nc-band', { timeout: 4000 });
     const text = (await pg.locator('.cn-card').textContent()) ?? '';
     assert.match(text, /Info note/);
-    assert.match(text, /Size/);
+    assert.match(text, /NT-\d+/);
+    assert.match(text, /Size|Text/);
     assert.match(text, /Last saved/);
     assert.match(text, /\d+ words? · about 1 min read/);
     await pg.screenshot({ path: `${shots}/m1-card-${theme}.png`, clip: { x: 200, y: 60, width: 640, height: 420 } });
@@ -3578,8 +3579,8 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     await box.waitFor();
     await box.fill('line spacing');
     await pg.getByTestId('settings-results').waitFor();
-    await pg.waitForFunction(() => document.querySelectorAll('.settings-results .setting-row:not([hidden])').length >= 1);
-    const shown = await pg.locator('.settings-results .setting-row:not([hidden])').allTextContents();
+    await pg.waitForFunction(() => document.querySelectorAll('[data-testid="settings-hit"]').length >= 1);
+    const shown = await pg.locator('[data-testid="settings-hit"]').allTextContents();
     assert.ok(shown.every((t) => /line|spacing/i.test(t)), `only matching rows stay: ${shown.map((t) => t.slice(0, 40)).join(' | ')}`);
     assert.ok(shown.length < 12, 'far fewer rows than all of Settings');
     await pg.screenshot({ path: `${shots}/m10b-settings-search-${theme}.png` });
@@ -3661,6 +3662,8 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     await pg.getByTestId('command-palette').locator('.cp-item.sel', { hasText: /settings/i }).waitFor();
     await pg.keyboard.press('Enter');
     await pg.getByTestId('settings-search').fill('reading');
+    await pg.locator('[data-testid="settings-hit"]', { hasText: /Reading progress line/ }).click();
+    await pg.locator('#set-reading-progress').waitFor();
     await pg.screenshot({ path: `${shots}/m12-reading-settings-${theme}.png` });
     await pg.locator('#set-reading-progress').uncheck();
     await pg.waitForFunction(() => !document.querySelector('[data-testid="read-line"]') && !!document.querySelector('[data-testid="read-pill"]'));
@@ -3678,6 +3681,7 @@ for (const [theme, w, h] of [[THEME_IDS[0], 1200, 900], [THEME_IDS[1], 390, 1100
     await pg.keyboard.type('open settings');
     await pg.keyboard.press('Enter');
     await pg.getByTestId('settings-search').fill('reading width');
+    await pg.locator('[data-testid="settings-hit"]', { hasText: /Reading width/ }).click();
     await pg.locator('#set-reading-width').selectOption('narrow');
     await pg.locator('.modal-header button', { hasText: 'Close' }).click();
     await pg.waitForFunction((b) => document.querySelector('.editor-inner')!.getBoundingClientRect().width < (b as number) - 20, base);

@@ -285,7 +285,7 @@
   cursor: pointer; font-family: inherit;
 }
 .sf-chip:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
-.sf-chip.on { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text-primary); }
+.sf-chip.on { background: var(--accent-on); border-color: var(--accent-on-border); color: var(--text-primary); }
 .sf-chip select {
   border: 0; background: transparent; color: inherit; font: inherit; width: auto; cursor: pointer; outline: none;
   max-width: 9.5rem;
