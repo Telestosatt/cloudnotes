@@ -5223,12 +5223,14 @@ test('settings: the AI model is a list of four with Llama 3.1 8B the default, an
   assert.equal(sel.value, '@cf/google/gemma-4-26b-a4b-it');
   const names = [...sel.options].map((o) => o.textContent ?? '');
   assert.equal(names.length, 4);
-  assert.match(names[0], /Granite 4\.0 micro \(IBM\)/);
-  assert.match(names[1], /Gemma 4 \(Google\) · recommended · ~39 neurons/);
-  assert.match(names[2], /Llama 3\.1 8B \(Meta\) · ~40 neurons/);
-  assert.match(names[3], /Mistral Small 3\.1 \(Mistral AI\) · ~97 neurons/);
+  assert.match(names[0], /Granite 4\.0 micro \(IBM\) · ~4 neurons a run/);
+  assert.match(q('#set-aimodel')!.closest('.setting-row')!.textContent ?? '', /ONE run[\s\S]*average/);
+  assert.match(names[1], /Gemma 4 \(Google\) · recommended · ~13 neurons a run/);
+  assert.match(names[2], /Llama 3\.1 8B \(Meta\) · ~13 neurons a run/);
+  assert.match(names[3], /Mistral Small 3\.1 \(Mistral AI\) · ~32 neurons a run/);
   await click(q('#set-aimodel')!.closest('.setting-row')!.querySelector('.info-btn')!);
   assert.match(q('#set-aimodel')!.closest('.setting-row')!.textContent ?? '', /Which model for which mode[\s\S]*Tidy up:[\s\S]*Summarize:[\s\S]*Bullet points:[\s\S]*If a model stops working[\s\S]*Models tested and removed[\s\S]*Llama 3\.3 70B[\s\S]*GLM 4\.7 Flash[\s\S]*PhoneLLM mini[\s\S]*Qwen3 30B/);
+  assert.match(q('#set-aimodel')!.closest('.setting-row')!.textContent ?? '', /Cost of one run[\s\S]*Gemma 4 \(Google\): about 13 neurons per run on average, roughly 760 runs a day\. Tidy up about 19, Summarize about 9, Bullet points about 12/);
   await pick('set-aimodel', '@cf/mistralai/mistral-small-3.1-24b-instruct');
   assert.equal(getSettings().aiModel, '@cf/mistralai/mistral-small-3.1-24b-instruct');
   await click(buttonWith('✕ Close')!);

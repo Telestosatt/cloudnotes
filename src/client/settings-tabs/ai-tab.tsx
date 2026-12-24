@@ -5,6 +5,9 @@ import { AiUsageCard, type AiUsageState } from '../ai-usage-ui';
 import { AI_KEYS, MinutesChoice, NumberChoice, SettingRow, SyncBadge, TabReset, ScopeIntro } from './common';
 
 /** The AI tools (Voice typing, Tidy up / Summarize / Bullet points): the limits and the model. */
+/** How many runs fit into the free daily allowance, if each costs the average of the three modes (rounded to tens). */
+const runsPerDay = (neuronsForThree: number): number => Math.round(FREE_NEURONS_PER_DAY / (neuronsForThree / 3) / 10) * 10;
+
 export function AiTab({ usage }: { usage: AiUsageState }) {
   const s = useEditSettings();
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateEditedSettings({ [key]: value } as Partial<Settings>);
@@ -21,7 +24,7 @@ export function AiTab({ usage }: { usage: AiUsageState }) {
         <SettingRow keys={['aiModel']}
           id="set-aimodel"
           label="Tidy up and Summarize: AI model"
-          hint={`Which AI model writes the result of Tidy up, Summarize and Bullet points. The neurons shown are for a 287-word note run through all three kinds. The cost is counted against the free 10,000 AI neurons a day (shared with Voice typing and Transcribe). Your choice is used right away; no server setting needs changing.`}
+          hint={`Which AI model writes the result of Tidy up, Summarize and Bullet points. The neurons shown are what ONE run (one Tidy up, Summarize or Bullet points) costs on average for a note of about 300 words; a summary costs less than a Tidy up. The cost is counted against the free 10,000 AI neurons a day (shared with Voice typing and Transcribe). Your choice is used right away; no server setting needs changing.`}
           info={
             <>
               <p>This picks the AI model that writes the result of Tidy up, Summarize and Bullet points. The "Written by …" line under a result says which model wrote it. Each run uses some of your free 10,000 AI neurons a day (shared with Voice typing and Transcribe); a longer text costs more.</p>
@@ -33,12 +36,13 @@ export function AiTab({ usage }: { usage: AiUsageState }) {
                 <li><strong>Bullet points:</strong> 1. Gemma 4, 2. Granite 4.0 micro (good for bullets, and the cheapest), 3. Llama 3.1 8B, 4. Mistral Small 3.1.</li>
               </ul>
 
-              <p><strong>Cost</strong> (a 287-word note through all three modes, measured)</p>
+              <p><strong>Cost of one run</strong> (a 287-word note: the measured cost of Tidy up, Summarize and Bullet points together, divided by 3)</p>
               <ul>
-                <li>Granite 4.0 micro (IBM): about 11 neurons, roughly 890 such sets a day</li>
-                <li>Gemma 4 (Google): about 39, roughly 250 a day</li>
-                <li>Llama 3.1 8B (Meta): about 40, roughly 250 a day</li>
-                <li>Mistral Small 3.1 (Mistral AI): about 97, roughly 100 a day</li>
+                {AI_MODELS.map((m) => (
+                  <li key={m.id}>
+                    {m.name} ({m.maker}): about {Math.round(m.neurons / 3)} neurons per run on average, roughly {runsPerDay(m.neurons).toLocaleString('en-US')} runs a day. Tidy up about {estimateNeurons(287, 'tidy', m.id)}, Summarize about {estimateNeurons(287, 'summarize', m.id)}, Bullet points about {estimateNeurons(287, 'bullets', m.id)} (the split is an estimate).
+                  </li>
+                ))}
               </ul>
 
               <p><strong>If a model stops working</strong> (an error saying it is retired or deprecated), switch to Llama 3.1 8B, then Mistral Small 3.1, which is from another company.</p>
@@ -59,7 +63,7 @@ export function AiTab({ usage }: { usage: AiUsageState }) {
           <select id="set-aimodel" value={s.aiModel} onChange={(e) => set('aiModel', e.target.value)}>
             {AI_MODELS.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.name} ({m.maker}){m.id === DEFAULT_SETTINGS.aiModel ? ' · recommended' : ''} · ~{Math.round(m.neurons)} neurons
+                {m.name} ({m.maker}){m.id === DEFAULT_SETTINGS.aiModel ? ' · recommended' : ''} · ~{Math.round(m.neurons / 3)} neurons a run
               </option>
             ))}
           </select>
