@@ -172,7 +172,8 @@ function checkOrigin(req: Request, url: URL) {
 }
 
 async function handleApi(request: Request, rawEnv: Env, url: URL): Promise<Response> {
-  const timing = new Timing();
+  // The page asks for the list of cloud requests (X-Cn-Trace: 1) only while its Logs tab is on Debug.
+  const timing = new Timing(request.headers.get('X-Cn-Trace') === '1');
   const env: Env = { ...rawEnv, CLOUDNOTES_KV: timedKv(rawEnv.CLOUDNOTES_KV, timing), TIMING: timing };
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
     throw new HttpError(500, 'Server is not configured: set SESSION_SECRET (at least 32 characters).');
@@ -196,7 +197,13 @@ async function handleApi(request: Request, rawEnv: Env, url: URL): Promise<Respo
   }
   if (!session) throw new HttpError(401, 'Not signed in.');
 
-  return withTiming(withCookie(await protectedRoute(route, request, env, ip, session), session), timing);
+  try {
+    return withTiming(withCookie(await protectedRoute(route, request, env, ip, session), session), timing);
+  } catch (e) {
+    // a failed request still tells which cloud requests it made (the interesting part of a failure)
+    if (e instanceof HttpError && timing.traceCalls().length) e.extra = { ...e.extra, trace: timing.traceCalls(), serverMs: timing.elapsed() };
+    throw e;
+  }
 }
 
 function withCookie(res: Response, session: Session | null): Response {
@@ -775,7 +782,7 @@ const recentReply = (entries: RecentEntry[]) => ({ ids: entries.map((e) => e.id)
 /** The profile with a timer that adds each call's wait to this request's Server-Timing (the stored profile is not changed). */
 function withTimer(p: DavProfile, env: Env): DavProfile {
   const t = env.TIMING;
-  return t ? { ...p, timer: (ms) => t.addStorage(ms) } : p;
+  return t ? { ...p, timer: (ms, info) => t.addStorage(ms, info) } : p;
 }
 
 async function activeStorage(env: Env): Promise<Storage> {

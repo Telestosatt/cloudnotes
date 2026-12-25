@@ -45,13 +45,26 @@ function save(s: Store) {
   }
 }
 
+/**
+ * Note IDs are only unique within one cloud storage (every storage counts from NT-1001), so what is remembered is kept per
+ * storage: the key is `<storage>::<note ID>`. Until the storage is known nothing is read or written (it is only a convenience).
+ */
+let scope = '';
+export function setMemoryScope(storage: string): void {
+  scope = storage;
+}
+const keyOf = (id: string): string | null => (scope ? `${scope}::${id}` : null);
+
 export function readMemory(id: string): NoteMemory | undefined {
-  return load()[id];
+  const k = keyOf(id);
+  return k ? load()[k] : undefined;
 }
 
 export function writeMemory(id: string, patch: Partial<Omit<NoteMemory, 'at'>>, now = Date.now()) {
+  const key = keyOf(id);
+  if (!key) return;
   const s = load();
-  const next: NoteMemory = { ...s[id], ...patch, at: now };
+  const next: NoteMemory = { ...s[key], ...patch, at: now };
   for (const k of Object.keys(next) as (keyof NoteMemory)[]) if (next[k] === undefined) delete next[k];
   if (next.folds && next.folds.length === 0) delete next.folds;
   if (next.sections && next.sections.length === 0) delete next.sections;
@@ -60,8 +73,8 @@ export function writeMemory(id: string, patch: Partial<Omit<NoteMemory, 'at'>>, 
     delete next.head;
     delete next.left;
   }
-  if (Object.keys(next).length === 1) delete s[id];
-  else s[id] = next;
+  if (Object.keys(next).length === 1) delete s[key];
+  else s[key] = next;
   save(s);
 }
 

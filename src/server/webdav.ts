@@ -12,7 +12,7 @@ export interface DavProfile {
   /** Optional name shown for the top folder in the app. Display only: never part of a path, a cache key or an index key. */
   rootLabel?: string;
   /** Not stored: set for one request, it is told how long each call to the storage took (see timing.ts). */
-  timer?: (ms: number) => void;
+  timer?: (ms: number, info?: { m: string; p: string; s: number; e?: string }) => void;
 }
 export interface DavStore {
   activeId: string | null;
@@ -136,19 +136,35 @@ export function resolveProfileInput(body: Record<string, unknown>, existing?: Da
   };
 }
 
+/** The request's path for the Logs tab (never the host, user name or password). */
+function safePath(url: URL): string {
+  try {
+    return decodeURIComponent(url.pathname);
+  } catch {
+    return url.pathname;
+  }
+}
+
 // ---------- WebDAV requests ----------
 async function davFetch(p: Pick<DavProfile, 'username' | 'password' | 'timer'>, method: string, url: URL, headers: Record<string, string> = {}, body?: string) {
   const started = Date.now();
+  let s = 0;
+  let e: string | undefined;
   try {
-    return await fetch(url.toString(), {
+    const res = await fetch(url.toString(), {
       method,
       headers: { Authorization: 'Basic ' + b64(te.encode(`${p.username}:${p.password}`)), ...headers },
       body,
       redirect: 'manual', // never follow redirects (SSRF / credential leakage)
       signal: AbortSignal.timeout(15000),
     });
+    s = res.status;
+    return res;
+  } catch (err) {
+    e = err instanceof Error ? (err.name === 'TimeoutError' ? 'timeout' : err.message.slice(0, 80)) : 'failed';
+    throw err;
   } finally {
-    p.timer?.(Date.now() - started);
+    p.timer?.(Date.now() - started, { m: method, p: safePath(url), s, ...(e ? { e } : {}) });
   }
 }
 const PROPFIND_BODY =

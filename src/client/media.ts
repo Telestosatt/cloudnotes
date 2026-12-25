@@ -1,4 +1,5 @@
 import { DEFAULT_LIMITS, mediaFilesIn, type MediaLimits } from '../shared/media';
+import { loggedFetch } from './app-log';
 
 /**
  * Media files (voice recordings) that were added in this editing session.
@@ -146,7 +147,7 @@ export function remoteSize(url: string): Promise<number | null> {
   if (!p) {
     p = (async () => {
       try {
-        const res = await fetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' });
+        const res = await loggedFetch(url, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' });
         const total = /\/(\d+)$/.exec(res.headers.get('Content-Range') ?? '')?.[1];
         const len = res.headers.get('Content-Length');
         await res.body?.cancel().catch(() => undefined);
@@ -166,7 +167,7 @@ let limits: MediaLimits = DEFAULT_LIMITS;
 export const getMediaLimits = (): MediaLimits => limits;
 export async function loadMediaLimits(): Promise<void> {
   try {
-    const res = await fetch('/api/media/limits', { credentials: 'same-origin' });
+    const res = await loggedFetch('/api/media/limits', { credentials: 'same-origin' });
     if (!res.ok) return;
     const v = (await res.json()) as Partial<MediaLimits>;
     if (Number.isFinite(v.maxRequestBytes) && Number.isFinite(v.maxParts)) limits = { maxRequestBytes: Number(v.maxRequestBytes), maxParts: Number(v.maxParts) };

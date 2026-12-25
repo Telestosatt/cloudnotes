@@ -1,4 +1,5 @@
 import type { Settings } from '../shared/settings';
+import { cloudCallsFrom, cloudCallsFromHeader, logApiCall, logIsOn, logUpload, logWantsCloudTrace, resetLog } from './app-log';
 import type { AiUsageResponse } from '../shared/ai-usage';
 import type { AppLockConfig, AppLockStatus } from '../shared/applock';
 import { DEFAULT_LIMITS, DEFAULT_PART_MB, DEFAULT_SINGLE_MB, effectivePartMb, effectiveSingleMb, partBytesOf, partCountFor, type MediaLimits } from '../shared/media';
@@ -165,6 +166,11 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body !== undefined && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
+  // Logs tab on Debug: ask the server to send back the list of its cloud requests too
+  if (logWantsCloudTrace()) headers['X-Cn-Trace'] = '1';
+  const started = performance.now();
+  const startedAt = Date.now();
+  const method = (init.method ?? 'GET').toUpperCase();
 
   let res: Response;
   try {
@@ -176,10 +182,17 @@ async function req<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch (e) {
     // A cancelled request stays as it is; a lost connection is said in plain words, not the browser's own ("Failed to fetch" / "Load failed")
     if (init.signal?.aborted || (e instanceof Error && e.name === 'AbortError')) throw e;
+    if (logIsOn()) logApiCall(method, path, 0, performance.now() - started, e instanceof Error ? e.message : undefined);
     throw new TypeError(OFFLINE_MESSAGE);
   }
 
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (logIsOn()) {
+    const msg = typeof data.error === 'string' ? data.error : undefined;
+    const cloud = res.ok ? cloudCallsFromHeader(res.headers.get('X-Cn-Trace')) : cloudCallsFrom(data.trace);
+    const serverMs = typeof data.serverMs === 'number' ? data.serverMs : undefined;
+    logApiCall(method, path, res.status, performance.now() - started, msg, cloud, { started: startedAt, timing: res.headers.get('Server-Timing'), serverMs });
+  }
   if (!res.ok) {
     const msg = typeof data.error === 'string' ? data.error : `Request failed (${res.status})`;
     throw new ApiError(res.status, msg, data);
@@ -196,7 +209,11 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  logout: () => req<{ ok: boolean }>('/api/auth/logout', { method: 'POST', body: '{}' }),
+  logout: () =>
+    req<{ ok: boolean }>('/api/auth/logout', { method: 'POST', body: '{}' }).then((r) => {
+      resetLog(); // logging goes back to off, and its lines are gone
+      return r;
+    }),
 
   // ---------- App Lock (screen lock) ----------
   applockStatus: () => req<AppLockStatus>('/api/applock/status'),
@@ -372,6 +389,8 @@ export const api = {
   transcribePiece: async (wav: Uint8Array, lang: string, signal?: AbortSignal): Promise<string> => {
     let last: unknown;
     for (let attempt = 0; attempt < 2; attempt++) {
+      const sentAt = Date.now();
+      const t0 = performance.now();
       try {
         const res = await fetch(`/api/transcribe${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
           method: 'POST',
@@ -381,12 +400,14 @@ export const api = {
           signal,
         });
         const data = (await res.json().catch(() => ({}))) as { text?: unknown; error?: unknown };
+        if (logIsOn()) logApiCall('POST', '/api/transcribe', res.status, performance.now() - t0, typeof data.error === 'string' ? data.error : undefined, [], { started: sentAt, timing: res.headers.get('Server-Timing') });
         if (res.ok) return typeof data.text === 'string' ? data.text : '';
         const err = new ApiError(res.status, typeof data.error === 'string' ? data.error : `Request failed (${res.status})`, data as Record<string, unknown>);
         if (res.status < 500 || res.status === 503) throw err; // a wrong request or "not set up" is not worth repeating
         last = err;
       } catch (e) {
         if (signal?.aborted || e instanceof ApiError) throw e;
+        if (logIsOn()) logApiCall('POST', '/api/transcribe', 0, performance.now() - t0, e instanceof Error ? e.message : undefined);
         last = e; // a dropped connection: one more try
       }
     }
@@ -416,6 +437,10 @@ export const api = {
     const send = async (query: string, body: Blob, type: string): Promise<{ name: string; size: number }> => {
       let status: number;
       let text: string;
+      const uploadStarted = performance.now();
+      const uploadStartedAt = Date.now();
+      let traceHeader: string | null = null;
+      let timingHeader: string | null = null;
       if (opts.onProgress && typeof XMLHttpRequest !== 'undefined') {
         // fetch cannot report how much of an upload has left the browser; XMLHttpRequest can.
         ({ status, text } = await new Promise<{ status: number; text: string }>((resolve, reject) => {
@@ -424,9 +449,12 @@ export const api = {
           opts.signal?.addEventListener('abort', stop, { once: true });
           x.open('PUT', base + query);
           x.setRequestHeader('Content-Type', type);
+          if (logWantsCloudTrace()) x.setRequestHeader('X-Cn-Trace', '1');
           x.upload.onprogress = (e) => report(e.loaded);
           x.onload = () => {
             opts.signal?.removeEventListener('abort', stop);
+            traceHeader = x.getResponseHeader('X-Cn-Trace');
+            timingHeader = x.getResponseHeader('Server-Timing');
             resolve({ status: x.status, text: x.responseText });
           };
           x.onerror = x.ontimeout = () => {
@@ -443,12 +471,14 @@ export const api = {
       } else {
         let res: Response;
         try {
-          res = await fetch(base + query, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type }, body, signal: opts.signal });
+          res = await fetch(base + query, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': type, ...(logWantsCloudTrace() ? { 'X-Cn-Trace': '1' } : {}) }, body, signal: opts.signal });
         } catch (e) {
           if (opts.signal?.aborted) throw new UploadCancelledError();
           throw e;
         }
         status = res.status;
+        traceHeader = res.headers.get('X-Cn-Trace');
+        timingHeader = res.headers.get('Server-Timing');
         text = await res.text();
       }
       let out: Record<string, unknown> = {};
@@ -456,6 +486,17 @@ export const api = {
         out = JSON.parse(text) as Record<string, unknown>;
       } catch {
         /* not JSON */
+      }
+      if (logIsOn()) {
+        const ok = status >= 200 && status < 300;
+        const ms = performance.now() - uploadStarted;
+        const cloud = ok ? cloudCallsFromHeader(traceHeader) : cloudCallsFrom(out.trace);
+        const part = /[?&]part=(\d+)&parts=(\d+)/.exec(query);
+        logUpload(part ? `${name} (part ${part[1]} of ${part[2]})` : name, status, ms, body.size, typeof out.error === 'string' ? out.error : undefined, cloud, {
+          started: uploadStartedAt,
+          timing: timingHeader,
+          serverMs: typeof out.serverMs === 'number' ? out.serverMs : undefined,
+        });
       }
       if (status < 200 || status >= 300) {
         const msg = typeof out.error === 'string' ? out.error : `Upload failed (${status})`;

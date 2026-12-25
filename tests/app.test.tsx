@@ -10,6 +10,8 @@ import type { Editor } from '@tiptap/core';
 import { App } from '../src/client/app';
 import { Fake } from './fake-api';
 import { appLock, lockInfo } from '../src/client/app-lock';
+import { resetLog, setLogOn, clearLog, getLogLines } from '../src/client/app-log';
+import { api as realApi } from '../src/client/api';
 import { noteCache, wipeNoteCache } from '../src/client/note-cache';
 import { pictureCache } from '../src/client/picture-cache';
 import { mediaStore } from '../src/client/media';
@@ -86,6 +88,10 @@ class FakeXHR {
   private url = '';
   private headers: Record<string, string> = {};
   private aborted = false;
+  private answerHeaders: Headers | null = null;
+  getResponseHeader(name: string): string | null {
+    return this.answerHeaders?.get(name) ?? null;
+  }
   abort() {
     this.aborted = true;
     this.onabort?.();
@@ -108,6 +114,7 @@ class FakeXHR {
       if (this.aborted) return;
       const res = await fake.fetch(this.url, { method: this.method, headers: this.headers, body });
       this.status = res.status;
+      this.answerHeaders = res.headers;
       this.responseText = await res.text();
       this.onload?.();
     })();
@@ -517,7 +524,9 @@ test('a reload comes back to the list and folder that were open, and a folder th
   assert.ok(q('.list-heading')?.textContent?.includes('Ref'));
   await stop();
   // the folder was deleted meanwhile
-  localStorage.setItem('cn-last-place', JSON.stringify({ view: 'folder', folder: 'Gone/Away' }));
+  const scope = Object.keys(JSON.parse(localStorage.getItem('cn-last-place') ?? '{}'))[0];
+  assert.ok(scope, 'the last place is kept under the cloud storage it belongs to');
+  localStorage.setItem('cn-last-place', JSON.stringify({ [scope]: { view: 'folder', folder: 'Gone/Away' } }));
   const withGone = new Fake();
   seedTree(withGone);
   withGone.goneFolders.add('Gone/Away');
@@ -525,6 +534,16 @@ test('a reload comes back to the list and folder that were open, and a folder th
   await waitFor(() => cardTitles().includes('Root note'), 'the top folder');
   assert.equal(q('.error-banner, .notice.error'), null, 'no error for a folder that is gone');
   await stop();
+});
+
+test('the last place (list and folder) belongs to one cloud storage: another storage starts in its top folder', async () => {
+  localStorage.setItem('cn-last-place', JSON.stringify({ 'some-other-storage': { view: 'folder', folder: 'Ref' }, old: 1 }));
+  await start(seedTree, { keepPlace: true });
+  await waitFor(() => cardTitles().includes('Root note'), 'the top folder');
+  assert.ok(!q('.list-heading')?.textContent?.includes('Ref'), 'the folder of another storage is not opened');
+  await stop();
+  const saved = JSON.parse(localStorage.getItem('cn-last-place') ?? '{}');
+  assert.ok(saved['some-other-storage'], 'the other storage keeps its own place');
 });
 
 test('Settings > PWA > This app: shows the address this app runs from, a Copy button, and whether it runs in a browser tab', async () => {
@@ -1005,7 +1024,7 @@ test('this device only: the tabs that are always shared have no switch', async (
   await openFlyout();
   await click(navRow('Settings'));
   await waitFor(() => q('.modal'), 'settings');
-  for (const name of ['Embedded', 'Templates', 'Storage', 'Trash', 'Cloud Storage', 'Security', 'PWA']) {
+  for (const name of ['Embedded', 'Templates', 'Storage', 'Trash', 'Cloud Storage', 'Security', 'PWA', 'Logs']) {
     await click(buttonWith(name, q('.tabs')!));
     await waitFor(() => q('.tab-btn.active')?.textContent === name, `the ${name} tab`);
     assert.ok(!q('[data-testid="scopebar"]'), `${name} has no switch`);
@@ -1455,6 +1474,81 @@ test('guard: logout asks first when the note has unsaved changes, and not when i
   await click(topBtn('Logout'));
   await waitFor(() => q('.auth-card'), 'logged out');
   assert.ok(fake.log.includes('POST /api/auth/logout'));
+  await stop();
+});
+
+test('Logs tab: off until turned on; records what the app does; the level hides less serious lines; logout switches it off and empties it', async () => {
+  resetLog();
+  await start((f) => f.seed('Doc', 'x'));
+  await openSettingsTab('Logs', '[data-testid="logs-tab"]');
+  assert.equal(q('[data-testid="log-count"]')!.textContent, 'Logging is off.');
+  assert.match(q('[data-testid="log-empty"]')!.textContent ?? '', /Turn on "Record a log"/);
+  assert.ok(!q('.log-line'), 'nothing is recorded while it is off');
+  // other tabs make server calls: still nothing is recorded
+  await goTab('Trash');
+  await click(q('#set-trash')!);
+  await settle(800); // the settings are sent to the server half a second after a change
+  await goTab('Logs');
+  assert.ok(!q('.log-line'), 'still nothing');
+
+  await click(q('#set-log-on')!);
+  await waitFor(() => /1 line shown/.test(q('[data-testid="log-count"]')!.textContent ?? ''), 'the first line');
+  assert.match(q('.log-line')!.textContent ?? '', /Logging turned on/);
+
+  await goTab('Cloud Storage'); // reads the connections: a plain request
+  await settle(100);
+  await goTab('Trash');
+  await click(q('#set-trash')!);
+  await settle(800);
+  await goTab('Logs');
+  const texts = () => qa('.log-line').map((l) => l.textContent ?? '');
+  await waitFor(() => texts().some((t) => /Settings saved/.test(t) && /PUT \/api\/settings → 200/.test(t)), `the saved setting is a line: ${texts().join(' | ')}`);
+  assert.ok(!q('.log-debug'), 'Info does not show the plain requests');
+
+  assert.match(q('#set-log-level')!.closest('.setting-row')!.querySelector('.hint')!.textContent ?? '', /^Failures and warnings, plus what you did/, 'the hint describes the chosen level');
+  await pick('set-log-level', 'debug');
+  assert.ok(q('.log-debug'), 'Debug shows the plain requests too');
+  const times = qa('.log-time').map((t) => t.textContent ?? '');
+  assert.deepEqual(times, [...times].sort(), 'oldest at the top, newest at the bottom, like Copy all');
+  assert.match(qa('.log-line')[0].textContent ?? '', /Logging turned on/);
+  assert.match(q('[data-testid="log-count"]')!.textContent ?? '', /oldest first, newest at the bottom/);
+  assert.match(q('#set-log-level')!.closest('.setting-row')!.querySelector('.hint')!.textContent ?? '', /^Everything: also every request to the server/);
+  await pick('set-log-level', 'error');
+  assert.match(q('#set-log-level')!.closest('.setting-row')!.querySelector('.hint')!.textContent ?? '', /^Only failures/);
+  assert.ok(!q('.log-line'), 'no errors so far');
+  assert.match(q('[data-testid="log-empty"]')!.textContent ?? '', /Nothing recorded at this level yet/);
+  await pick('set-log-level', 'info');
+  assert.ok(q('.log-line'));
+  await click(buttonWith('Clear', q('[data-testid="logs-tab"]')!)!);
+  assert.ok(!q('.log-line'), 'Clear empties the list');
+  assert.ok((q<HTMLInputElement>('#set-log-on')!).checked, 'Clear does not switch logging off');
+
+  // closing Settings and logging out: off again, and no lines are left in the browser
+  await click(buttonWith('✕ Close')!);
+  await waitFor(() => !q('.modal'), 'settings closed');
+  assert.equal(win.localStorage.getItem('cn-log-on'), '1');
+  await click(topBtn('Logout')!);
+  await waitFor(() => q('.auth-card'), 'logged out');
+  assert.equal(win.localStorage.getItem('cn-log-on'), null);
+  assert.equal(win.sessionStorage.getItem('cn-log-lines'), null);
+  await stop();
+});
+
+test('Logs: an upload split into parts is logged part by part, and a file in one piece has no part label', async () => {
+  resetLog();
+  await start((f) => f.seed('Doc', 'x'));
+  setLogOn(true);
+  clearLog();
+  const id = [...fake.notes.keys()][0];
+  const big = new Blob([new Uint8Array(3 * 1024 * 1024)]);
+  await realApi.uploadMedia('', id, 'film.mp4', big, { singleMb: 1, partMb: 1, limits: { maxRequestBytes: 95 * 1024 * 1024, maxParts: 32 }, onProgress: () => undefined });
+  const parts = getLogLines().filter((l) => /^Uploaded film\.mp4 \(part \d+ of \d+\)$/.test(l.msg));
+  assert.ok(parts.length >= 2, `each part has its line: ${getLogLines().map((l) => l.msg).join(' | ')}`);
+  assert.deepEqual(parts.map((l) => l.level), parts.map(() => 'info'));
+  clearLog();
+  await realApi.uploadMedia('', id, 'one.pdf', new Blob(['x']), { onProgress: () => undefined });
+  assert.deepEqual(getLogLines().map((l) => l.msg), ['Uploaded one.pdf'], 'a file in one piece has no part label');
+  resetLog();
   await stop();
 });
 
@@ -4619,7 +4713,7 @@ test('Settings has one tab per topic and each tab holds only its own settings', 
   await click(navRow('Settings'));
   await waitFor(() => q('.modal'), 'settings');
   const tabs = [...q('.tabs')!.querySelectorAll('button')].map((b) => b.textContent);
-  assert.deepEqual(tabs, ['Layout', 'Opening Notes', 'Editor', 'Appearance', 'Media', 'Embedded', 'AI Tools', 'Shortcuts', 'Templates', 'Storage', 'Search', 'Index and Cache', 'PDF Export', 'Trash', 'Cloud Storage', 'Security', 'PWA']);
+  assert.deepEqual(tabs, ['Layout', 'Opening Notes', 'Editor', 'Appearance', 'Media', 'Embedded', 'AI Tools', 'Shortcuts', 'Templates', 'Storage', 'Search', 'Index and Cache', 'PDF Export', 'Trash', 'Cloud Storage', 'Security', 'PWA', 'Logs']);
   const has = async (tab: string, marker: string, ids: string[], absent: string[]) => {
     await click(buttonWith(tab, q('.tabs')!));
     await waitFor(() => q(marker), tab);

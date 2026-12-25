@@ -1,0 +1,100 @@
+/* Settings > Logs */
+.log-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.log-bar .hint {
+  margin-top: 0;
+}
+.log-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+.log-empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  padding: 0.6rem 0.2rem;
+}
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-size: 0.8rem;
+}
+.log-line {
+  display: grid;
+  grid-template-columns: 6.2rem 4.6rem 3.4rem 1fr;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.32rem 0.6rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.log-line:last-child {
+  border-bottom: 0;
+}
+.log-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.log-level {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.log-src {
+  color: var(--text-muted);
+}
+.log-msg {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.log-ctx {
+  display: block;
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  margin-top: 0.1rem;
+}
+.log-error .log-level {
+  color: var(--danger-text);
+}
+.log-error {
+  background: var(--danger-bg);
+}
+.log-warn .log-level {
+  color: var(--amber-text);
+}
+.log-debug .log-msg {
+  color: var(--text-secondary);
+}
+.log-debug .log-level {
+  color: var(--display-text);
+}
+@media (max-width: 640px) {
+  .log-line {
+    grid-template-columns: 1fr auto;
+    row-gap: 0.1rem;
+  }
+  .log-time {
+    grid-column: 1;
+  }
+  .log-level {
+    grid-column: 2;
+    text-align: right;
+  }
+  .log-src {
+    display: none;
+  }
+  .log-msg {
+    grid-column: 1 / -1;
+  }
+}

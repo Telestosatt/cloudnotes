@@ -173,6 +173,7 @@ A visual (TipTap / ProseMirror) editor that reads and writes Markdown. You never
     - **Cloud Storage**: the connection to your WebDAV storage.
     - **Security**: password, two-factor sign-in (2FA), session length, App Lock.
     - **PWA**: installing CloudNotes as an app, and a **This app** box with the app's web address (with a Copy button) and whether it runs as the **Installed app** or in a **Browser tab**.
+    - **Logs**: a list of what the app did in this browser, with the time of each step. Off until you turn it on.
 - **Look of the dark themes (Obsidian and Midnight)**: the header, folders pane and note list are a step darker than the note pane, so the note stands out without getting brighter; the muted grey text (hints, labels, toolbar words) is lighter and readable (at least 4.5:1); Obsidian's accent is a lighter indigo for links and ticks, and solid buttons use a deeper indigo with white text. In the formatting toolbar **each group of tools is one soft box with thin dividers between the tools**; the little colour arrow beside Hl sits tight against it. **Settings → Appearance → Softer text** (off by default, kept on the server like all settings) makes note text a little dimmer in the dark themes for less eye strain; headings stay bright. How wide the writing area is is **Settings → Layout → Page width**.
 - **Headings** with the toolbar; **Bulleted / Numbered lists** have their own toolbar buttons and show active.
 - **Code in the toolbar**: the **`</>`** button (after Strikethrough) turns the selected words into inline code and shows active while the caret is in it; the **`{ } Code block`** button (after Callout) turns the paragraph into a code block, or back into text. Both are off in Display mode. The `/` menu still has Code block, and the floating bar still has inline code. The **`❙ Quote`** button (after Code block) turns the paragraph into a quote and back; it shows active while the caret is in a quote. The insert buttons are in **two groups** (lists, Checklist and Table; then Callout, Code block, Quote and Section) so that every button fits a narrow phone.
@@ -213,7 +214,7 @@ A visual (TipTap / ProseMirror) editor that reads and writes Markdown. You never
 - **Type is a dropdown** (all coloured types + Others): ABAP, SQL, JS/TS, JSON, Python, Bash, CSS, HTML. Unknown types are kept, Others removes the type. Syntax colours load **only when a note has such a block**. The type and name live in the fence line, so other Markdown readers still show the code. A fold opens when something inside is found by Find.
 
 ### Folding headings (view only)
-- Arrows on headings fold what is under them; a "N blocks hidden" tag (blank lines are not counted). **TOC** has Collapse/Expand all. Remembered per note in this browser (setting *Remember folds*); folding is **not** a modification. A fold opens when the caret or Find goes into it.
+- Arrows on headings fold what is under them; a "N blocks hidden" tag (blank lines are not counted). **TOC** has Collapse/Expand all. Remembered per note in this browser (setting *Remember folds*), separately for each cloud storage, because every storage numbers its notes from NT-1001 and two storages can have a note with the same ID; folding is **not** a modification. A fold opens when the caret or Find goes into it.
 
 ### Table of contents
 
@@ -529,7 +530,7 @@ All of this works the same on desktop, phone and PWA.
 
 - **Opened notes cache** (IndexedDB): a note opened before shows **at once** from the saved copy, then updates if the cloud copy changed; edits typed during the check are **never overwritten** (a notice offers Reload). If the cloud cannot be reached the saved copy still opens with a notice. Defaults: **opened notes kept 14 days, saved notes 7 days**. **Clear full cache** and **Clear image cache** (pictures only) in Settings.
 - **PWA**: web app manifest, theme colour that follows the app theme, **Install app** button (also a palette command), icons (including maskable). The **service worker keeps the app files**, so the page itself loads without a connection; because signing in needs the server, an app started offline shows "Can't reach CloudNotes" with a Try again button. Notes opened earlier in the session stay available if the connection drops later. A new version offers **Reload**.
-- **Pull-down does not reload the app.** **Reload the app** is a command in Quick Actions. **A reload comes back to the list and folder that were open** (a folder that is gone falls back to the top folder).
+- **Pull-down does not reload the app.** **Reload the app** is a command in Quick Actions. **A reload comes back to the list and folder that were open** (a folder that is gone falls back to the top folder). This is remembered separately for each cloud storage.
 - On a phone the app is mostly used as a PWA.
 
 ---
@@ -597,7 +598,7 @@ All of this works the same on desktop, phone and PWA.
 
 ![All the tabs of the Settings window](images/settings-tabs.png)
 
-Settings has 17 tabs, shown in the order below. The search box at the top looks through every tab at once, and each tab has its own *Reset … to defaults*.
+Settings has 18 tabs, shown in the order below. The search box at the top looks through every tab at once, and each tab has its own *Reset … to defaults*.
 
 All settings are **synced** (stored on the server, so they follow you to every device) unless marked *device*. A damaged or unknown value falls back to its default **field by field**; settings made before they lived on the server are uploaded once.
 
@@ -607,7 +608,7 @@ All settings are **synced** (stored on the server, so they follow you to every d
 - A setting that has its own value on this device is marked **This device only** with a **Use shared** link. In the All devices view it is marked **This device keeps its own**. *Reset … to defaults* in the This device only view clears this tab's device values.
 - The bar with the switch stays fixed at the top of the window while a tab scrolls. The switch itself goes back to *All devices* when the page is reloaded.
 - Device values stay until the browser's site data is cleared. They survive logging out.
-- Embedded, Templates, Trash, Storage, Cloud Storage, Security and PWA have no switch: they are always shared.
+- Embedded, Templates, Trash, Storage, Cloud Storage, Security and PWA have no switch: they are always shared. Logs has no switch either: it belongs to this browser alone.
 
 ### Layout
 | Setting | Choices | Default |
@@ -748,6 +749,28 @@ The tab also shows the search index status with **Update now**, and has **Clear 
 
 ### PWA
 A button to install CloudNotes as an app, and a note on what to do when the browser does not offer it (see section 16). No settings.
+
+### Logs
+A list of what the app did in this browser, to find out what happened when something goes wrong (for example a save that fails).
+
+![The Logs tab: Record a log, the level, and a log with a failed save in red](images/settings-logs.png)
+
+- **Off by default.** Turn on **Record a log** when you need it. While it is off nothing is recorded and it costs nothing.
+- It stays on until you **log out**: logging out turns it off and empties the list. Reloading the page keeps the lines. Closing the browser tab (or the installed app) empties the list but leaves logging on.
+- Every line has the **time** (to the millisecond), the **level**, where it came from (**app**, **server** or **cloud**) and the details, for example `PUT /api/notes/NT-1001 → 200 · 340 ms`. The oldest line is at the top and the newest at the bottom, as in **Copy all**. The list follows the newest line while you are at the bottom, and stays where it is when you scroll up.
+- The **Show** list picks a level, and the hint under it says what that level lists. You see the chosen level and everything more serious: **Error** (failed saves, requests with no answer, failed cloud requests, an error in the page itself), **Warning** (a slow answer, a refused request, the network going away), **Info** (a note opened, saved, created, moved or trashed, folders, uploads, cloud storage changes, settings saved, the page opening) and **Debug** (everything else: every request to the server with how long the server itself spent on it, pictures and files the page loads and whether they came from the browser's own cache, copies saved in this browser, the page being hidden).
+- On **Debug** the server also reports its own requests to your cloud storage (for example `PUT Notes/.cloudnotes.json → 201 · 340 ms`), each at the time it began, so you can see which step of a save or upload was slow or failed. A cloud request that gets no answer always says which request it was, in the error message itself, even with logging off.
+- **How to read a line.** Each line is: time · level · place · what happened, and under it (in grey) the details.
+
+  | Place | What it is | Example |
+  |---|---|---|
+  | **app** | CloudNotes in your browser: what the page itself did or noticed. | An error in the page, the network going away, a copy saved in this browser, a call that got no answer at all. |
+  | **server** | The CloudNotes server (the Cloudflare Worker, or the Docker app). It answers what the page asks. | `Note saved`, with `PUT /api/notes/NT-1001 → 200 · 340 ms` underneath. |
+  | **cloud** | Your WebDAV cloud storage (Koofr, FileJump…). The server talks to it, and a cloud line is one request it made. | `PUT NT-1001_Test.note/NT-1001.md`, with `→ 201 · 237 ms` underneath. |
+
+  In the details: the first word is what was asked (**GET** read, **PUT** write, **PROPFIND** list a folder, **MKCOL** create a folder, **DELETE**, **MOVE**); the number after the arrow is the answer (**200, 201, 204, 207** all mean it worked; **404** not found, which is normal for a file that does not exist yet; **409** conflict; **other 4xx** refused; **5xx** failed; **no answer** means nothing came back, and the reason is in brackets); then the time in **ms** (1000 ms is one second). A Debug line can end with where the server spent its time, for example `server 120 ms: cloud 101 ms in 1 call, kv 5 ms in 2 calls`: of the whole wait, the server itself worked 120 ms, 101 ms of that waiting for your cloud, and `kv` is the server's own small store (settings, sign-in). The rest of the wait is the way to the server and back.
+- **Copy all** copies the shown lines as text (to send to someone, for example). **Clear** empties the list but leaves logging on.
+- The log is kept in this browser only (in the tab's session storage) and never sent anywhere. It holds names of notes, folders and files and the paths of cloud requests, never the text of a note, a password or a sign-in.
 
 ### Device-only values (not synced)
 Values you set under *This device only* (`cn-device-settings`), search toggle values (`cn-search-opts`), fold state, player speed, the resume point, tour seen, theme, cache contents, the in-progress recording copy.

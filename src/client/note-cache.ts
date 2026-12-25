@@ -7,6 +7,7 @@
  * If IndexedDB is unavailable (private window), nothing is cached and everything works as before.
  */
 import type { NoteFull } from './api';
+import { log } from './app-log';
 
 export interface CachedNote {
   id: string;
@@ -150,7 +151,9 @@ export const noteCache = {
   async get(id: string, policy: CachePolicy): Promise<CachedNote | null> {
     await ready;
     const e = await backend.get<CachedNote>(NOTES, id);
-    return e && isFresh(e, policy) ? e : null;
+    const fresh = !!e && isFresh(e, policy);
+    log('debug', 'app', fresh ? `${id}: a saved copy is in this browser` : e ? `${id}: the saved copy in this browser is too old for the settings` : `${id}: no saved copy in this browser`);
+    return fresh ? e! : null;
   },
 
   /** Stores the note as read from (or saved to) the cloud. `opened` marks it as opened now. */
@@ -161,6 +164,7 @@ export const noteCache = {
     const now = Date.now();
     const entry: CachedNote = { id: note.id, note, opened: opts.opened ? now : (old?.opened ?? 0), last: now, bytes: JSON.stringify(note).length * 2 };
     await backend.put(NOTES, entry);
+    log('debug', 'app', `${note.id}: copy saved in this browser`, `${Math.max(1, Math.round(entry.bytes / 1024))} KB`);
   },
 
   /** Marks a cached note as opened now (keeps it on the "opened" timeline). */
@@ -172,6 +176,7 @@ export const noteCache = {
 
   async remove(id: string): Promise<void> {
     await ready;
+    log('debug', 'app', `${id}: copy removed from this browser`);
     await backend.del(NOTES, [id]);
   },
 

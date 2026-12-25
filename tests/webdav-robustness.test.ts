@@ -4,7 +4,8 @@
    front of MemoryDav. */
 import assert from 'node:assert/strict';
 import * as Notes from '../src/server/notes';
-import { MemoryDav, STORAGE } from './dav-fake';
+import { MemoryDav, PROFILE, STORAGE } from './dav-fake';
+import { davStorage } from '../src/server/storage/dav-storage';
 
 const queue: Array<[string, () => Promise<void>]> = [];
 const test = (name: string, fn: () => Promise<void>) => queue.push([name, fn]);
@@ -240,6 +241,47 @@ test('creating a note when the ID counter cannot be written: no note is left, an
     .filter((x): x is string => !!x);
   assert.equal(new Set(ids).size, ids.length, `every note folder has its own ID: ${ids.join(', ')}`);
   assert.ok(Number(a.id.split('-')[1]) >= next);
+});
+
+test('a cloud that never answers or drops the connection: the error names the request that failed', async () => {
+  const s = await setup();
+  await mk('SAP');
+  // the connection drops on the counter file
+  s.fault = (m, p) => (m === 'PUT' && p.endsWith('/.cloudnotes.json') ? 'throw' : undefined);
+  await assert.rejects(
+    () => Notes.createNote(STORAGE, ['SAP'], 'Lost', 'x'),
+    (e: unknown) => {
+      const err = e as Error & { status?: number; extra?: { step?: string } };
+      assert.equal(err.status, 504);
+      assert.match(err.message, /^Cloud storage connection failed \(PUT \.cloudnotes\.json: fetch failed\)\.$/);
+      assert.equal(err.extra?.step, 'PUT .cloudnotes.json');
+      return true;
+    },
+  );
+  // a request that times out says so, with the same step
+  s.fault = (m, p) => {
+    if (m === 'PUT' && p.endsWith('/.cloudnotes.json')) throw Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    return undefined;
+  };
+  await assert.rejects(
+    () => Notes.createNote(STORAGE, ['SAP'], 'Slow', 'x'),
+    (e: unknown) => /^Cloud storage did not respond in time \(PUT \.cloudnotes\.json\)\.$/.test((e as Error).message),
+  );
+});
+
+test('every cloud request is reported to the timer with its method, path and answer (or why there was none)', async () => {
+  const s = await setup();
+  await mk('SAP');
+  const seen: Array<{ m: string; p: string; s: number; e?: string }> = [];
+  const timed = davStorage({ ...PROFILE, timer: (_ms, info) => info && seen.push(info) });
+  await Notes.createNote(timed, ['SAP'], 'Reported', 'x');
+  assert.ok(seen.some((c) => c.m === 'PUT' && c.p.endsWith('.cloudnotes.json') && c.s >= 200 && c.s < 300), JSON.stringify(seen));
+  assert.ok(seen.every((c) => !/dav\.test|\bu:p\b|Basic/.test(JSON.stringify(c))), 'never the host or the login');
+  seen.length = 0;
+  s.fault = (m, p) => (m === 'GET' && p.endsWith('/.cloudnotes.json') ? 'throw' : undefined);
+  await assert.rejects(() => Notes.createNote(timed, ['SAP'], 'Broken', 'x'));
+  const lost = seen.find((c) => c.s === 0);
+  assert.ok(lost && lost.m === 'GET' && /fetch failed/.test(lost.e ?? ''), JSON.stringify(seen));
 });
 
 test('creating a note when making its folder or note.md fails: nothing half-made is left behind', async () => {

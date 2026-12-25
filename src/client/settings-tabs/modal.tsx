@@ -11,9 +11,10 @@ import { IndexCacheTab, SearchTab, StorageTab } from './storage-tabs';
 import { AppearanceTab, EmbeddedTab, LayoutTab, PwaTab } from './look-tabs';
 import { CloudStorageTab } from './cloud-tab';
 import { SecurityTab } from './security-tab';
+import { LogsTab } from './logs-tab';
 import { ScopeBar } from './common';
 
-export type SettingsTabId = 'layout' | 'opening' | 'editor' | 'appearance' | 'files' | 'embedded' | 'ai' | 'shortcuts' | 'templates' | 'storage' | 'search' | 'cache' | 'pdf' | 'trash' | 'cloud' | 'security' | 'pwa';
+export type SettingsTabId = 'layout' | 'opening' | 'editor' | 'appearance' | 'files' | 'embedded' | 'ai' | 'shortcuts' | 'templates' | 'storage' | 'search' | 'cache' | 'pdf' | 'trash' | 'cloud' | 'security' | 'pwa' | 'logs';
 
 const SETTINGS_TABS: readonly (readonly [SettingsTabId, string])[] = [
   ['layout', 'Layout'],
@@ -33,9 +34,10 @@ const SETTINGS_TABS: readonly (readonly [SettingsTabId, string])[] = [
   ['cloud', 'Cloud Storage'],
   ['security', 'Security'],
   ['pwa', 'PWA'],
+  ['logs', 'Logs'],
 ];
 
-/** The tabs that have the "Changes apply to" bar. The others (Embedded, Templates, Storage, Trash, Cloud Storage, Security, PWA) are always shared. */
+/** The tabs that have the "Changes apply to" bar. The others (Embedded, Templates, Storage, Trash, Cloud Storage, Security, PWA) are always shared, and Logs belongs to this browser alone. */
 const SWITCH_TABS: ReadonlySet<SettingsTabId> = new Set<SettingsTabId>(['layout', 'opening', 'editor', 'appearance', 'files', 'ai', 'shortcuts', 'search', 'cache', 'pdf']);
 const tabLabel = (id: SettingsTabId) => SETTINGS_TABS.find(([t]) => t === id)?.[1] ?? id;
 
@@ -192,6 +194,8 @@ export function SettingsModal({
       <TrashTab />
     ) : id === 'pwa' ? (
       <PwaTab />
+    ) : id === 'logs' ? (
+      <LogsTab />
     ) : (
       <SecurityTab onUnauthorized={onUnauthorized} />
     );

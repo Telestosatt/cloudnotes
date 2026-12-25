@@ -37,7 +37,7 @@ import { useSearchIndex } from './use-search-index';
 import { indexControl } from './index-control';
 import { profileKey, wipeIndex } from './note-index';
 import type { Place } from './reading-place';
-import { pruneMemory, readMemory, wipeMemory, writeMemory } from './note-memory';
+import { pruneMemory, readMemory, setMemoryScope, wipeMemory, writeMemory } from './note-memory';
 import { noteCache, wipeNoteCache } from './note-cache';
 import { parseMediaUrl, pictureCache } from './picture-cache';
 import { printNote } from './print-note';
@@ -58,6 +58,7 @@ import { THEMES, ThemeId, applyTheme, initialTheme } from './theme';
 import { fmtDateTime, fmtDay, mergeIndex, parentOf, remap, snippetOf, type ListView } from './list-utils';
 import { FolderRows, FoldersFlyout, RootRow, StarIcon, useFolderTree } from './folder-nav';
 import { GlobalSearch, HitLines } from './global-search';
+import { loggedFetch } from './app-log';
 import { MoveDialog, NameDialog, PdfChoice, PdfExportDialog, pdfDefaults } from './dialogs';
 import { readFmtDesk, writeFmtDesk, useCompactScreen, type FmtDesk } from './fmt-toolbar-state';
 
@@ -118,9 +119,11 @@ type Dialog =
 /** Which list (Folders, Favorites, Recently saved, Recently opened, All notes) and which folder were open: kept on this device so a reload comes back to the same place. */
 const LAST_PLACE_KEY = 'cn-last-place';
 const REMEMBERED_VIEWS: ListView[] = ['folder', 'favorites', 'saved', 'opened', 'all'];
-function lastPlace(): { view: ListView; folder: string } {
+function lastPlace(scope: string): { view: ListView; folder: string } {
   try {
-    const v = JSON.parse(localStorage.getItem(LAST_PLACE_KEY) ?? 'null') as { view?: unknown; folder?: unknown } | null;
+    // kept per cloud storage: a folder of one storage may not exist in another
+    const all = JSON.parse(localStorage.getItem(LAST_PLACE_KEY) ?? 'null') as Record<string, { view?: unknown; folder?: unknown }> | null;
+    const v = all && typeof all === 'object' && scope ? all[scope] : undefined;
     const view = REMEMBERED_VIEWS.find((x) => x === v?.view) ?? 'folder';
     const folder = typeof v?.folder === 'string' && !v.folder.split('/').includes('..') ? v.folder : '';
     return { view, folder };
@@ -172,8 +175,8 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
   const rootLabel = status.rootLabel?.trim() || lastOf(status.baseFolder ?? '') || 'Notes';
 
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [folder, setFolder] = useState(() => lastPlace().folder);
-  const [view, setView] = useState<ListView>(() => lastPlace().view);
+  const [folder, setFolder] = useState(() => lastPlace(profileKey(status)).folder);
+  const [view, setView] = useState<ListView>(() => lastPlace(profileKey(status)).view);
   const [starBusy, setStarBusy] = useState(false);
   const [globalOpen, setGlobalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -215,6 +218,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
     if (text !== undefined) setFindOpts(searchOpts ?? { ...NO_SEARCH_OPTS, eachWord: true });
   };
   const [recentEntries, setRecentEntries] = useState<{ id: string; at: number }[]>([]);
+  setMemoryScope(profileKey(status)); // what is remembered about a note belongs to the cloud storage it is in (IDs repeat between storages)
   const sidx = useSearchIndex(status, onUnauthorized);
   // Every note of the workspace as the list shows it (Favorites, Recently saved, All notes), taken from the saved index.
   const allNotes = useMemo(() => {
@@ -513,7 +517,10 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
 
   useEffect(() => {
     try {
-      localStorage.setItem(LAST_PLACE_KEY, JSON.stringify({ view, folder }));
+      const scope = profileKey(status);
+      const raw = JSON.parse(localStorage.getItem(LAST_PLACE_KEY) ?? 'null') as Record<string, unknown> | null;
+      const all = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+      localStorage.setItem(LAST_PLACE_KEY, JSON.stringify({ ...all, [scope]: { view, folder } }));
     } catch {
       /* storage unavailable: the app just starts in the top folder next time */
     }
@@ -1093,7 +1100,7 @@ function Workspace({ status, drawerOpen, onCloseDrawer, onRecheck, onUnauthorize
       load: async () => {
         const local = mediaStore.blobFor(file);
         if (local) return local.arrayBuffer();
-        const res = await fetch(url ?? '', { credentials: 'same-origin' });
+        const res = await loggedFetch(url ?? '', { credentials: 'same-origin' });
         if (!res.ok) throw new Error('The recording could not be read from your storage.');
         return res.arrayBuffer();
       },

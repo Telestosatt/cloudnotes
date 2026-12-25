@@ -6,6 +6,7 @@
 
 import { fixUnknownDuration } from './media-speed';
 import { upgradePlayer } from './plyr-player';
+import { loggedFetch } from './app-log';
 
 export interface PictureRef {
   file: string;
@@ -174,7 +175,7 @@ export async function copyPicture(src: string): Promise<boolean> {
   let blob: Blob;
   try {
     // (a picture not saved yet is a blob: address, which the page's security rules do not let fetch read: it goes through the canvas)
-    const got = await fetch(src, { credentials: 'same-origin' })
+    const got = await loggedFetch(src, { credentials: 'same-origin' })
       .then((res) => (res.ok ? res.blob() : null))
       .catch(() => null);
     blob = got && got.type === 'image/png' ? got : await viaCanvas(src);

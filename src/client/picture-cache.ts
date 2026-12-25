@@ -5,6 +5,7 @@
  */
 import { api } from './api';
 import { cacheStore, type CachedPicture } from './note-cache';
+import { log, loggedFetch } from './app-log';
 
 /** One picture larger than this is not kept (it would use up the limit); the Settings choice replaces it. */
 const MAX_ONE = 25 * 1024 * 1024;
@@ -98,7 +99,7 @@ export const pictureCache = {
       } catch {
         /* the time could not be learned: the picture is still saved, and is simply downloaded again after the next change */
       }
-      const res = await fetch(url, { credentials: 'same-origin' });
+      const res = await loggedFetch(url, { credentials: 'same-origin' });
       if (!res.ok || res.status !== 200) return;
       const blob = await res.blob();
       if (blob.size > 0) {
@@ -110,6 +111,7 @@ export const pictureCache = {
       const row: CachedPicture = { key, noteId, file, blob, bytes: blob.size, last: Date.now(), modified };
       versions.set(key, { bytes: blob.size, modified });
       await cacheStore.backend().put('media', row);
+      log('debug', 'app', `${noteId}: picture ${file} saved in this browser`, `${Math.max(1, Math.round(blob.size / 1024))} KB`);
     } catch {
       /* not kept; it simply loads from the cloud next time too */
     } finally {
@@ -140,7 +142,7 @@ export const pictureCache = {
   async refresh(noteId: string, file: string, url: string): Promise<void> {
     await pictureCache.remove(noteId, file);
     try {
-      await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+      await loggedFetch(url, { cache: 'reload', credentials: 'same-origin' });
     } catch {
       /* offline or unreachable: the picture loads from the cloud next time it is shown */
     }

@@ -19,18 +19,28 @@ async function dav(
 ): Promise<Response> {
   const url = davUrl(p, segs.join('/'), o.dir ?? false);
   const started = Date.now();
+  let status = 0;
+  let why: string | undefined;
   try {
-    return await fetch(url.toString(), {
+    const res = await fetch(url.toString(), {
       method,
       headers: { Authorization: 'Basic ' + b64(te.encode(`${p.username}:${p.password}`)), ...o.headers },
       body: o.body,
       redirect: 'manual', // never follow redirects
       signal: AbortSignal.timeout(o.timeoutMs ?? 20000),
     });
-  } catch {
-    throw new HttpError(504, 'Cloud storage did not respond in time.');
+    status = res.status;
+    return res;
+  } catch (e) {
+    // Name the request that failed, so "did not respond" can be traced to one step (for example PUT .cloudnotes.json).
+    const step = `${method} ${segs.join('/') || '/'}`;
+    const timedOut = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
+    why = timedOut ? 'timeout' : e instanceof Error ? e.message.slice(0, 80) : 'failed';
+    if (timedOut) throw new HttpError(504, `Cloud storage did not respond in time (${step}).`, { step });
+    const detail = e instanceof Error && e.message ? `: ${e.message.slice(0, 120)}` : '';
+    throw new HttpError(504, `Cloud storage connection failed (${step}${detail}).`, { step });
   } finally {
-    p.timer?.(Date.now() - started);
+    p.timer?.(Date.now() - started, { m: method, p: segs.join('/') || '(notes folder)', s: status, ...(why ? { e: why } : {}) });
   }
 }
 
